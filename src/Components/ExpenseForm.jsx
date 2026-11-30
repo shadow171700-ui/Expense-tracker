@@ -8,13 +8,14 @@ function getLocalDate() {
   return `${today.getFullYear()}-${month}-${day}`;
 }
 
-function createInitialExpense() {
+function createInitialExpense(selectedMonth) {
+  const today = getLocalDate();
   return {
     description: "",
     subcategory: "",
     amount: "",
     category: "",
-    date: getLocalDate(),
+    date: selectedMonth === today.slice(0, 7) ? today : `${selectedMonth}-01`,
     type: "expense",
     paymentMethod: "Cash",
     parentEntryId: "",
@@ -22,9 +23,9 @@ function createInitialExpense() {
   };
 }
 
-function ExpenseForm({isEditing,onAdd}) {
+function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
   const [expense, setExpense] = useState(() => {
-    return createInitialExpense();
+    return createInitialExpense(selectedMonth);
   });
 
   useEffect(() => {
@@ -41,9 +42,9 @@ function ExpenseForm({isEditing,onAdd}) {
         parentTripId: isEditing.parentTripId || "",
       });
     } else {
-      setExpense(createInitialExpense());
+      setExpense(createInitialExpense(selectedMonth));
     }
-  }, [isEditing]);
+  }, [isEditing, selectedMonth]);
 
   function handleExpense(e) {
     e.preventDefault();
@@ -59,7 +60,7 @@ function ExpenseForm({isEditing,onAdd}) {
     }else{
       onAdd(entry)
     }
-    setExpense(createInitialExpense())
+    setExpense(createInitialExpense(selectedMonth))
   }
 
   return (

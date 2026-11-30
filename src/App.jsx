@@ -23,53 +23,64 @@ function getNextMonth(month) {
   return `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function getMonthDelta(expenses, month) {
+  return expenses.reduce(
+    (delta, item) => {
+      if (
+        isNestedExpense(item) ||
+        String(item.date || "").slice(0, 7) !== month
+      ) {
+        return delta;
+      }
+
+      const balanceKey = (item.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
+      const direction = item.type === "income" ? 1 : -1;
+      delta[balanceKey] += direction * Number(item.amount || 0);
+      return delta;
+    },
+    { cash: 0, bank: 0 },
+  );
+}
+
 function getInitialMonthBalance(expenses) {
   const currentMonth = getCurrentMonth();
-  const previousMonth = getPreviousMonth(currentMonth);
-  const hasPreviousMonthTransactions = expenses.some(
-    (item) =>
-      !isNestedExpense(item) &&
-      String(item.date || "").slice(0, 7) === previousMonth,
-  );
+  const firstTransactionMonth = expenses
+    .filter((item) => !isNestedExpense(item))
+    .map((item) => String(item.date || "").slice(0, 7))
+    .filter((month) => /^\d{4}-\d{2}$/.test(month) && month <= currentMonth)
+    .sort()[0];
 
   return {
-    month: hasPreviousMonthTransactions ? previousMonth : currentMonth,
+    month: firstTransactionMonth || currentMonth,
     cash: 0,
     bank: 0,
   };
 }
 
-function closeMonth(expenses, month, balances) {
-  const closingEntries = expenses.filter(
-    (item) =>
-      !isNestedExpense(item) && String(item.date || "").slice(0, 7) === month,
-  );
-  const closingIds = new Set(
-    closingEntries.map((item) => item.id).filter((id) => id != null),
-  );
-  const nextBalances = { ...balances };
+function getOpeningBalances(expenses, balanceAnchor, targetMonth) {
+  let month = balanceAnchor.month;
+  let balances = { cash: balanceAnchor.cash, bank: balanceAnchor.bank };
 
-  closingEntries.forEach((item) => {
-    const paymentMethod = item.paymentMethod || "Cash";
-    const balanceKey = paymentMethod === "Bank" ? "bank" : "cash";
-    const direction = item.type === "income" ? 1 : -1;
-    nextBalances[balanceKey] += direction * Number(item.amount || 0);
-  });
+  while (month < targetMonth) {
+    const delta = getMonthDelta(expenses, month);
+    balances.cash += delta.cash;
+    balances.bank += delta.bank;
+    month = getNextMonth(month);
+  }
 
-  return {
-    expenses: expenses.filter(
-      (item) =>
-        String(item.date || "").slice(0, 7) !== month &&
-        !closingIds.has(item.parentEntryId) &&
-        !closingIds.has(item.parentTripId),
-    ),
-    balances: nextBalances,
-  };
+  while (month > targetMonth) {
+    month = getPreviousMonth(month);
+    const delta = getMonthDelta(expenses, month);
+    balances.cash -= delta.cash;
+    balances.bank -= delta.bank;
+  }
+
+  return balances;
 }
 
 function App() {
   const [expense, setExpense] = useLocalStorage("expense", []);
-  const [monthBalance, setMonthBalance] = useLocalStorage(
+  const [balanceAnchor] = useLocalStorage(
     "monthBalance",
     getInitialMonthBalance(expense),
   );
@@ -77,27 +88,17 @@ function App() {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
 
   useEffect(() => {
+    let observedCurrentMonth = getCurrentMonth();
+
     function syncCurrentMonth() {
       const currentMonth = getCurrentMonth();
-      if (monthBalance.month >= currentMonth) return;
-
-      let closingMonth = monthBalance.month;
-      let remainingExpenses = expense;
-      let balances = { cash: monthBalance.cash, bank: monthBalance.bank };
-
-      while (closingMonth < currentMonth) {
-        const closedMonth = closeMonth(remainingExpenses, closingMonth, balances);
-        remainingExpenses = closedMonth.expenses;
-        balances = closedMonth.balances;
-        closingMonth = getNextMonth(closingMonth);
-      }
-
-      setExpense(remainingExpenses);
-      setMonthBalance({ month: currentMonth, ...balances });
-      setSelectedMonth(currentMonth);
+      if (currentMonth === observedCurrentMonth) return;
+      setSelectedMonth((month) =>
+        month === observedCurrentMonth ? currentMonth : month,
+      );
+      observedCurrentMonth = currentMonth;
     }
 
-    syncCurrentMonth();
     const intervalId = window.setInterval(syncCurrentMonth, 60_000);
     window.addEventListener("focus", syncCurrentMonth);
     document.addEventListener("visibilitychange", syncCurrentMonth);
@@ -107,7 +108,7 @@ function App() {
       window.removeEventListener("focus", syncCurrentMonth);
       document.removeEventListener("visibilitychange", syncCurrentMonth);
     };
-  }, [expense, monthBalance, setExpense, setMonthBalance]);
+  }, []);
 
   function onAdd(newExpense) {
     setExpense([
@@ -137,20 +138,26 @@ function App() {
     setEditing(expense);
   }
 
+  function onMonthChange(month) {
+    setSelectedMonth(month);
+  }
+
   return (
     <div className="app-shell">
       <div className="dashboard">
         <Dashboard
           expense={expense}
           selectedMonth={selectedMonth}
-          onMonthChange={setSelectedMonth}
-          openingBalances={
-            monthBalance.month === selectedMonth ? monthBalance : null
-          }
+          onMonthChange={onMonthChange}
+          openingBalances={getOpeningBalances(expense, balanceAnchor, selectedMonth)}
         />
       </div>
       <div className="expense-form">
-        <ExpenseForm isEditing={editing} onAdd={editing ? onUpdate : onAdd} />
+        <ExpenseForm
+          isEditing={editing}
+          onAdd={editing ? onUpdate : onAdd}
+          selectedMonth={selectedMonth}
+        />
       </div>
       <div className="expense-list">
         <ExpenseList
