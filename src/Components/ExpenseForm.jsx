@@ -1,49 +1,47 @@
 import React, { useEffect, useState } from "react";
-const initialExpense = {
-  description: "",
-  amount: "",
-  category: "",
-  date: "",
-  type: "expense",
-};
+import { expenseCategories, incomeCategories } from "../constants/expenseCategories";
 
-const incomeCategories = [
-  "Salary",
-  "Freelance",
-  "Profit",
-  "Trading",
-  "Bonus",
-  "Other Income",
-];
+function getLocalDate() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
 
-const expenseCategories = [
-  "Food",
-  "Bills",
-  "Shopping",
-  "Health",
-  "Entertainment",
-  "Travel",
-  "Education",
-  "Trading",
-  "Other",
-];
+function createInitialExpense() {
+  return {
+    description: "",
+    subcategory: "",
+    amount: "",
+    category: "",
+    date: getLocalDate(),
+    type: "expense",
+    paymentMethod: "Cash",
+    parentEntryId: "",
+    parentTripId: "",
+  };
+}
 
 function ExpenseForm({isEditing,onAdd}) {
   const [expense, setExpense] = useState(() => {
-    return initialExpense;
+    return createInitialExpense();
   });
 
   useEffect(() => {
     if (isEditing) {
       setExpense({
         description: isEditing.description || "",
+        subcategory: isEditing.subcategory || "",
         amount: isEditing.amount || "",
         category: isEditing.category || "",
         date: isEditing.date || "",
         type: isEditing.type || "expense",
+        paymentMethod: isEditing.paymentMethod || "Cash",
+        parentEntryId: isEditing.parentEntryId || "",
+        parentTripId: isEditing.parentTripId || "",
       });
     } else {
-      setExpense(initialExpense);
+      setExpense(createInitialExpense());
     }
   }, [isEditing]);
 
@@ -61,7 +59,7 @@ function ExpenseForm({isEditing,onAdd}) {
     }else{
       onAdd(entry)
     }
-    setExpense(initialExpense)
+    setExpense(createInitialExpense())
   }
 
   return (
@@ -74,6 +72,7 @@ function ExpenseForm({isEditing,onAdd}) {
             setExpense({
               ...expense,
               type: "expense",
+              paymentMethod: expense.paymentMethod || "Cash",
               category: incomeCategories.includes(expense.category) ? "" : expense.category,
             })
           }
@@ -87,6 +86,7 @@ function ExpenseForm({isEditing,onAdd}) {
             setExpense({
               ...expense,
               type: "income",
+              paymentMethod: expense.paymentMethod || "Cash",
               category: expenseCategories.includes(expense.category) ? "" : expense.category,
             })
           }
@@ -101,7 +101,13 @@ function ExpenseForm({isEditing,onAdd}) {
             type="text"
             value={expense.description}
             name=""
-            placeholder={expense.type === "income" ? "Enter income description" : "Enter expense description (eg. Dinner)"}
+            placeholder={
+              expense.type === "income"
+                ? "Enter income description"
+                : expense.category === "Travel"
+                  ? "Enter trip name or description"
+                  : "Enter expense description (eg. Dinner)"
+            }
             id=""
             required
             onChange={(e) =>
@@ -116,7 +122,13 @@ function ExpenseForm({isEditing,onAdd}) {
             type="text"
             value={expense.amount}
             name=""
-            placeholder={expense.type === "income" ? "Enter income amount" : "Enter amount of expense"}
+            placeholder={
+              expense.type === "income"
+                ? "Enter income amount"
+                : expense.category === "Travel"
+                  ? "Enter trip cash amount"
+                  : "Enter amount of expense"
+            }
             id=""
             onChange={(e) => setExpense({ ...expense, amount: e.target.value })}
           />
@@ -152,8 +164,29 @@ function ExpenseForm({isEditing,onAdd}) {
         </div>
       </div>
 
+      <div className="field-row">
+        <div className="field-box select-box">
+          <select
+            aria-label="Payment method"
+            value={expense.paymentMethod || "Cash"}
+            onChange={(e) =>
+              setExpense({ ...expense, paymentMethod: e.target.value })
+            }
+          >
+            <option value="Cash">Cash</option>
+            <option value="Bank">Bank</option>
+          </select>
+        </div>
+      </div>
+
       <button type="submit" className="submit-btn">
-        {isEditing ? "Update expense" : expense.type === "income" ? "Add income" : "Add expense"}
+        {isEditing
+          ? "Update expense"
+          : expense.type === "income"
+            ? "Add income"
+            : expense.category === "Travel"
+              ? "Add Travel trip"
+              : "Add expense"}
       </button>
     </form>
   );

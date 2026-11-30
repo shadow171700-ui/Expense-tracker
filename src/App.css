@@ -84,11 +84,32 @@ body {
 
 .dashboard-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 16px;
 }
 
+.month-picker {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.month-picker input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+}
+
 .dashboard-card {
+  min-width: 0;
   background: linear-gradient(135deg, rgba(244, 244, 255, 1), rgba(255, 255, 255, 1));
   border: 1px solid #ece7ff;
   border-radius: 18px;
@@ -108,6 +129,7 @@ body {
   font-size: 30px;
   font-weight: 800;
   color: #111827;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-chart {
@@ -242,10 +264,49 @@ body {
   gap: 16px;
 }
 
+.travel-expense-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.9);
+}
+
+.travel-expense-form input,
+.travel-expense-form select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+}
+
+.travel-expense-submit {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #6d4be0;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .expense-toolbar {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr;
   gap: 14px;
+}
+
+.search-box,
+.filter-box {
+  min-width: 0;
 }
 
 .search-box,
@@ -306,6 +367,7 @@ body {
 .expense-row {
   display: grid;
   grid-template-columns: 1.5fr 0.8fr 1fr auto;
+  min-width: 0;
   align-items: center;
   gap: 14px;
   background: rgba(248, 250, 252, 0.9);
@@ -323,12 +385,23 @@ body {
   font-size: 20px;
   font-weight: 700;
   color: #111827;
+  overflow-wrap: anywhere;
 }
 
 .expense-date {
   margin-top: 4px;
   color: #6b7280;
   font-size: 13px;
+}
+
+.expense-row-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .expense-tag {
@@ -343,6 +416,11 @@ body {
   letter-spacing: 0.04em;
   background: #f3e8ff;
   color: #7c3aed;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .expense-tag.food { background: #e0f2fe; color: #0369a1; }
@@ -396,6 +474,125 @@ body {
   font-size: 16px;
 }
 
+.travel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.travel-modal {
+  width: min(680px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+
+.travel-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.travel-modal-header h2 {
+  margin: 0;
+  color: #111827;
+}
+
+.travel-modal-header p {
+  margin: 6px 0 0;
+  color: #6b7280;
+}
+
+.travel-modal-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.travel-modal-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.travel-modal-totals div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.travel-modal-totals span {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.travel-modal-totals strong {
+  color: #111827;
+}
+
+.travel-modal-totals .travel-balance-over strong {
+  color: #dc2626;
+}
+
+.travel-expense-list-title {
+  margin: 20px 0 10px;
+  color: #111827;
+}
+
+.travel-trip-expenses {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.travel-trip-expenses li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.travel-trip-expenses li > div:first-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.travel-trip-expenses li span {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   #root {
     padding: 14px;
@@ -407,6 +604,10 @@ body {
 
   .dashboard-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .month-picker {
+    justify-content: flex-start;
   }
 
   .dashboard-card h3 {
@@ -433,6 +634,23 @@ body {
   .field-row,
   .expense-toolbar {
     grid-template-columns: 1fr;
+  }
+
+  .travel-expense-form {
+    grid-template-columns: 1fr;
+  }
+
+  .travel-trip-expenses li {
+    grid-template-columns: 1fr;
+  }
+
+  .travel-modal-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .travel-modal {
+    max-height: calc(100dvh - 28px);
+    padding: 18px;
   }
 
   .portfolio-footer {
@@ -510,6 +728,17 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .month-picker {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard,
+  .expense-form,
+  .expense-list {
+    padding: 14px;
+  }
+
   .list-title {
     font-size: 24px;
   }
@@ -529,6 +758,24 @@ body {
   .expense-item-actions button {
     flex: 1;
     padding: 10px 12px;
+  }
+
+  .travel-modal-backdrop {
+    padding: 8px;
+  }
+
+  .travel-modal {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    padding: 14px;
+  }
+
+  .travel-modal-totals {
+    gap: 8px;
+  }
+
+  .travel-modal-totals div {
+    padding: 10px;
   }
 
   .field-box {

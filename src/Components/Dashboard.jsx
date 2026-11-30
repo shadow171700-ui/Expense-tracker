@@ -1,18 +1,69 @@
-export default function Dashboard({ expense = [] }) {
-  const totalIncome = expense.reduce(
-    (sum, item) => (item.type === "income" ? sum + Number(item.amount || 0) : sum),
+import { isNestedExpense } from "../utils/expenseHelpers";
+
+export default function Dashboard({ expense = [], selectedMonth, onMonthChange }) {
+  const monthlyExpenses = expense.filter(
+    (item) =>
+      !isNestedExpense(item) &&
+      String(item.date || "").slice(0, 7) === selectedMonth,
+  );
+
+  const totalIncome = monthlyExpenses.reduce(
+    (sum, item) =>
+      item.type === "income"
+        ? sum + Number(item.amount || 0)
+        : sum,
     0,
   );
 
-  const totalExpense = expense.reduce(
-    (sum, item) => (item.type !== "income" ? sum + Number(item.amount || 0) : sum),
+  const totalExpense = monthlyExpenses.reduce(
+    (sum, item) =>
+      item.type !== "income"
+        ? sum + Number(item.amount || 0)
+        : sum,
     0,
   );
 
   const balance = totalIncome - totalExpense;
 
-  const latestExpense = [...expense].reverse().find((item) => item.type !== "income") || null;
-  const latestIncome = [...expense].reverse().find((item) => item.type === "income") || null;
+  const totalSaving = monthlyExpenses.reduce((sum, item) => {
+    const isSaving =
+      item.type !== "income" &&
+      (item.category === "Saving" ||
+        String(item.description || "")
+          .trim()
+          .toLowerCase() === "saving");
+
+    return isSaving ? sum + Number(item.amount || 0) : sum;
+  }, 0);
+
+  const latestExpense =
+    [...expense]
+      .reverse()
+      .filter(
+        (item) =>
+          !isNestedExpense(item) &&
+          String(item.date || "").slice(0, 7) === selectedMonth,
+      )
+      .find((item) => item.type !== "income") || null;
+  const latestIncome =
+    [...expense]
+      .reverse()
+      .filter(
+        (item) =>
+          !isNestedExpense(item) &&
+          String(item.date || "").slice(0, 7) === selectedMonth,
+      )
+      .find((item) => item.type === "income") || null;
+
+  const bankBalance = monthlyExpenses.reduce((balance, item) => {
+    if ((item.paymentMethod || "Cash") !== "Bank") return balance;
+    return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
+  }, 0);
+
+  const cashBalance = monthlyExpenses.reduce((balance, item) => {
+    if ((item.paymentMethod || "Cash") !== "Cash") return balance;
+    return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
+  }, 0);
 
   const categoryColors = {
     Food: "#4f46e5",
@@ -22,7 +73,7 @@ export default function Dashboard({ expense = [] }) {
     Other: "#06b6d4",
   };
 
-  const categoryTotals = expense.reduce((acc, item) => {
+  const categoryTotals = monthlyExpenses.reduce((acc, item) => {
     if (item.type === "income") return acc;
 
     const category = item.category || "Other";
@@ -46,6 +97,16 @@ export default function Dashboard({ expense = [] }) {
 
   return (
     <div className="dashboard">
+      <div className="month-picker">
+        <label htmlFor="dashboard-month">Month</label>
+        <input
+          id="dashboard-month"
+          type="month"
+          value={selectedMonth}
+          onChange={(event) => onMonthChange(event.target.value)}
+        />
+      </div>
+
       <div className="dashboard-cards">
         <div className="dashboard-card">
           <p>Total Income</p>
@@ -63,12 +124,27 @@ export default function Dashboard({ expense = [] }) {
         </div>
 
         <div className="dashboard-card">
-          <p>Latest</p>
+          <p>Savings</p>
+          <h3>₹{totalSaving.toFixed(2)}</h3>
+        </div>
+
+        <div className="dashboard-card">
+          <p>Bank Balance</p>
+          <h3>₹{bankBalance.toFixed(2)}</h3>
+        </div>
+
+        <div className="dashboard-card">
+          <p>Cash Balance</p>
+          <h3>₹{cashBalance.toFixed(2)}</h3>
+        </div>
+
+        <div className="dashboard-card">
+          <p>Latest Transaction</p>
           <h3>
             {latestExpense
-              ? `${latestExpense.description} - ₹${Number(latestExpense.amount || 0).toFixed(2)}`
+              ? `${latestExpense.description} - ₹${Number(latestExpense.amount || 0).toFixed(2)} (${latestExpense.date || "No date"})`
               : latestIncome
-                ? `${latestIncome.description} - ₹${Number(latestIncome.amount || 0).toFixed(2)}`
+                ? `${latestIncome.description} - ₹${Number(latestIncome.amount || 0).toFixed(2)} (${latestIncome.date || "No date"})`
                 : "No data"}
           </h3>
         </div>
@@ -91,7 +167,9 @@ export default function Dashboard({ expense = [] }) {
                   style={{ background: categoryColors[category] || "#94a3b8" }}
                 />
                 <span>{category}</span>
-                <strong style={{ marginLeft: "auto" }}>₹{value.toFixed(2)}</strong>
+                <strong style={{ marginLeft: "auto" }}>
+                  ₹{value.toFixed(2)}
+                </strong>
               </div>
             ))}
           </div>
