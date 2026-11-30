@@ -1,6 +1,11 @@
 import { isNestedExpense } from "../utils/expenseHelpers";
 
-export default function Dashboard({ expense = [], selectedMonth, onMonthChange }) {
+export default function Dashboard({
+  expense = [],
+  selectedMonth,
+  onMonthChange,
+  openingBalances,
+}) {
   const monthlyExpenses = expense.filter(
     (item) =>
       !isNestedExpense(item) &&
@@ -23,7 +28,9 @@ export default function Dashboard({ expense = [], selectedMonth, onMonthChange }
     0,
   );
 
-  const balance = totalIncome - totalExpense;
+  const openingCash = Number(openingBalances?.cash || 0);
+  const openingBank = Number(openingBalances?.bank || 0);
+  const balance = openingCash + openingBank + totalIncome - totalExpense;
 
   const totalSaving = monthlyExpenses.reduce((sum, item) => {
     const isSaving =
@@ -58,12 +65,12 @@ export default function Dashboard({ expense = [], selectedMonth, onMonthChange }
   const bankBalance = monthlyExpenses.reduce((balance, item) => {
     if ((item.paymentMethod || "Cash") !== "Bank") return balance;
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
-  }, 0);
+  }, openingBank);
 
   const cashBalance = monthlyExpenses.reduce((balance, item) => {
     if ((item.paymentMethod || "Cash") !== "Cash") return balance;
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
-  }, 0);
+  }, openingCash);
 
   const categoryColors = {
     Food: "#4f46e5",

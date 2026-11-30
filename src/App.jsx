@@ -4,30 +4,100 @@ import Dashboard from "./Components/Dashboard";
 import ExpenseForm from "./Components/ExpenseForm";
 import ExpenseList from "./Components/ExpenseList";
 import useLocalStorage from "./Hooks/useLocalStorage";
+import { isNestedExpense } from "./utils/expenseHelpers";
 
 function getCurrentMonth() {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function getPreviousMonth(month) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const previousDate = new Date(year, monthNumber - 2, 1);
+  return `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getNextMonth(month) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const nextDate = new Date(year, monthNumber, 1);
+  return `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getInitialMonthBalance(expenses) {
+  const currentMonth = getCurrentMonth();
+  const previousMonth = getPreviousMonth(currentMonth);
+  const hasPreviousMonthTransactions = expenses.some(
+    (item) =>
+      !isNestedExpense(item) &&
+      String(item.date || "").slice(0, 7) === previousMonth,
+  );
+
+  return {
+    month: hasPreviousMonthTransactions ? previousMonth : currentMonth,
+    cash: 0,
+    bank: 0,
+  };
+}
+
+function closeMonth(expenses, month, balances) {
+  const closingEntries = expenses.filter(
+    (item) =>
+      !isNestedExpense(item) && String(item.date || "").slice(0, 7) === month,
+  );
+  const closingIds = new Set(
+    closingEntries.map((item) => item.id).filter((id) => id != null),
+  );
+  const nextBalances = { ...balances };
+
+  closingEntries.forEach((item) => {
+    const paymentMethod = item.paymentMethod || "Cash";
+    const balanceKey = paymentMethod === "Bank" ? "bank" : "cash";
+    const direction = item.type === "income" ? 1 : -1;
+    nextBalances[balanceKey] += direction * Number(item.amount || 0);
+  });
+
+  return {
+    expenses: expenses.filter(
+      (item) =>
+        String(item.date || "").slice(0, 7) !== month &&
+        !closingIds.has(item.parentEntryId) &&
+        !closingIds.has(item.parentTripId),
+    ),
+    balances: nextBalances,
+  };
+}
+
 function App() {
   const [expense, setExpense] = useLocalStorage("expense", []);
+  const [monthBalance, setMonthBalance] = useLocalStorage(
+    "monthBalance",
+    getInitialMonthBalance(expense),
+  );
   const [editing, setEditing] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
 
   useEffect(() => {
-    let observedCurrentMonth = getCurrentMonth();
-
     function syncCurrentMonth() {
       const currentMonth = getCurrentMonth();
-      if (currentMonth !== observedCurrentMonth) {
-        setSelectedMonth((month) =>
-          month === observedCurrentMonth ? currentMonth : month,
-        );
-        observedCurrentMonth = currentMonth;
+      if (monthBalance.month >= currentMonth) return;
+
+      let closingMonth = monthBalance.month;
+      let remainingExpenses = expense;
+      let balances = { cash: monthBalance.cash, bank: monthBalance.bank };
+
+      while (closingMonth < currentMonth) {
+        const closedMonth = closeMonth(remainingExpenses, closingMonth, balances);
+        remainingExpenses = closedMonth.expenses;
+        balances = closedMonth.balances;
+        closingMonth = getNextMonth(closingMonth);
       }
+
+      setExpense(remainingExpenses);
+      setMonthBalance({ month: currentMonth, ...balances });
+      setSelectedMonth(currentMonth);
     }
 
+    syncCurrentMonth();
     const intervalId = window.setInterval(syncCurrentMonth, 60_000);
     window.addEventListener("focus", syncCurrentMonth);
     document.addEventListener("visibilitychange", syncCurrentMonth);
@@ -37,7 +107,7 @@ function App() {
       window.removeEventListener("focus", syncCurrentMonth);
       document.removeEventListener("visibilitychange", syncCurrentMonth);
     };
-  }, []);
+  }, [expense, monthBalance, setExpense, setMonthBalance]);
 
   function onAdd(newExpense) {
     setExpense([
@@ -74,6 +144,9 @@ function App() {
           expense={expense}
           selectedMonth={selectedMonth}
           onMonthChange={setSelectedMonth}
+          openingBalances={
+            monthBalance.month === selectedMonth ? monthBalance : null
+          }
         />
       </div>
       <div className="expense-form">
