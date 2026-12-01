@@ -4,6 +4,7 @@ export const incomeCategories = [
   "Profit",
   "Trading",
   "Bonus",
+  "Cash",
   "Other Income",
 ];
 

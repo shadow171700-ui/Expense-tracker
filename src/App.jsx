@@ -80,12 +80,17 @@ function getOpeningBalances(expenses, balanceAnchor, targetMonth) {
 
 function App() {
   const [expense, setExpense] = useLocalStorage("expense", []);
-  const [balanceAnchor] = useLocalStorage(
+  const [balanceAnchor, setBalanceAnchor] = useLocalStorage(
     "monthBalance",
     getInitialMonthBalance(expense),
   );
+  const [theme, setTheme] = useLocalStorage("theme", "light");
   const [editing, setEditing] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     let observedCurrentMonth = getCurrentMonth();
@@ -142,6 +147,39 @@ function App() {
     setSelectedMonth(month);
   }
 
+  function onClearMonth(month) {
+    setExpense((currentExpenses) => {
+      const monthEntryIds = new Set(
+        currentExpenses
+          .filter((item) => String(item.date || "").slice(0, 7) === month)
+          .map((item) => item.id),
+      );
+
+      return currentExpenses
+        .filter((item) => !monthEntryIds.has(item.id))
+        .map((item) => {
+          if (monthEntryIds.has(item.parentEntryId) || monthEntryIds.has(item.parentTripId)) {
+            const detachedItem = { ...item };
+            delete detachedItem.parentEntryId;
+            delete detachedItem.parentTripId;
+            return detachedItem;
+          }
+
+          return item;
+        });
+    });
+  }
+
+  function onClearAll() {
+    setExpense([]);
+    setBalanceAnchor({
+      month: getCurrentMonth(),
+      cash: 0,
+      bank: 0,
+    });
+    setSelectedMonth(getCurrentMonth());
+  }
+
   return (
     <div className="app-shell">
       <div className="dashboard">
@@ -149,6 +187,12 @@ function App() {
           expense={expense}
           selectedMonth={selectedMonth}
           onMonthChange={onMonthChange}
+          theme={theme}
+          onThemeChange={() =>
+            setTheme((currentTheme) => currentTheme === "dark" ? "light" : "dark")
+          }
+          onClearMonth={onClearMonth}
+          onClearAll={onClearAll}
           openingBalances={getOpeningBalances(expense, balanceAnchor, selectedMonth)}
         />
       </div>

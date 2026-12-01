@@ -1,24 +1,42 @@
+import { useState } from "react";
 import { isNestedExpense } from "../utils/expenseHelpers";
+
+function hasAmount(value) {
+  return Number.isFinite(value) && value !== 0;
+}
 
 export default function Dashboard({
   expense = [],
   selectedMonth,
   onMonthChange,
+  theme,
+  onThemeChange,
+  onClearMonth,
+  onClearAll,
   openingBalances,
 }) {
+  const [clearChallenge, setClearChallenge] = useState(null);
+  const [challengeInput, setChallengeInput] = useState("");
+  const [clearAllOpen, setClearAllOpen] = useState(false);
+  const [clearAllInput, setClearAllInput] = useState("");
+
   const monthlyExpenses = expense.filter(
     (item) =>
       !isNestedExpense(item) &&
       String(item.date || "").slice(0, 7) === selectedMonth,
   );
 
-  const totalIncome = monthlyExpenses.reduce(
+  const transactionIncome = monthlyExpenses.reduce(
     (sum, item) =>
       item.type === "income"
         ? sum + Number(item.amount || 0)
         : sum,
     0,
   );
+
+  const openingCash = Number(openingBalances?.cash || 0);
+  const openingBank = Number(openingBalances?.bank || 0);
+  const totalIncome = transactionIncome + openingCash + openingBank;
 
   const totalExpense = monthlyExpenses.reduce(
     (sum, item) =>
@@ -28,9 +46,7 @@ export default function Dashboard({
     0,
   );
 
-  const openingCash = Number(openingBalances?.cash || 0);
-  const openingBank = Number(openingBalances?.bank || 0);
-  const balance = openingCash + openingBank + totalIncome - totalExpense;
+  const balance = totalIncome - totalExpense;
 
   const totalSaving = monthlyExpenses.reduce((sum, item) => {
     const isSaving =
@@ -102,6 +118,44 @@ export default function Dashboard({
     })
     .join(", ");
 
+  function openClearChallenge() {
+    const firstNumber = Math.floor(Math.random() * 8) + 2;
+    const secondNumber = Math.floor(Math.random() * 8) + 2;
+    setClearChallenge({
+      month: selectedMonth,
+      firstNumber,
+      secondNumber,
+      answer: firstNumber + secondNumber,
+    });
+    setChallengeInput("");
+  }
+
+  function clearSelectedMonth(event) {
+    event.preventDefault();
+    if (!clearChallenge || Number(challengeInput) !== clearChallenge.answer) return;
+
+    onClearMonth(clearChallenge.month);
+    setClearChallenge(null);
+    setChallengeInput("");
+  }
+
+  function openClearAllConfirmation() {
+    setClearAllInput("");
+    setClearAllOpen(true);
+  }
+
+  function clearAllTransactions(event) {
+    event.preventDefault();
+    if (clearAllInput !== "00700") return;
+
+    onClearAll();
+    setClearAllOpen(false);
+    setClearAllInput("");
+  }
+
+  const challengeSolved =
+    clearChallenge && Number(challengeInput) === clearChallenge.answer;
+
   return (
     <div className="dashboard">
       <div className="month-picker">
@@ -112,49 +166,76 @@ export default function Dashboard({
           value={selectedMonth}
           onChange={(event) => onMonthChange(event.target.value)}
         />
+        <button
+          type="button"
+          className="theme-toggle-btn"
+          onClick={onThemeChange}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+        </button>
+        <button
+          type="button"
+          className="dashboard-clear-btn"
+          onClick={openClearChallenge}
+        >
+          Clear
+        </button>
       </div>
 
       <div className="dashboard-cards">
-        <div className="dashboard-card">
-          <p>Total Income</p>
-          <h3>₹{totalIncome.toFixed(2)}</h3>
-        </div>
+        {hasAmount(totalIncome) && (
+          <div className="dashboard-card">
+            <p>Total Income</p>
+            <h3>₹{totalIncome.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Total Expense</p>
-          <h3>₹{totalExpense.toFixed(2)}</h3>
-        </div>
+        {hasAmount(totalExpense) && (
+          <div className="dashboard-card">
+            <p>Total Expense</p>
+            <h3>₹{totalExpense.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Balance</p>
-          <h3>₹{balance.toFixed(2)}</h3>
-        </div>
+        {hasAmount(balance) && (
+          <div className="dashboard-card">
+            <p>Balance</p>
+            <h3>₹{balance.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Savings</p>
-          <h3>₹{totalSaving.toFixed(2)}</h3>
-        </div>
+        {hasAmount(totalSaving) && (
+          <div className="dashboard-card">
+            <p>Savings</p>
+            <h3>₹{totalSaving.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Bank Balance</p>
-          <h3>₹{bankBalance.toFixed(2)}</h3>
-        </div>
+        {hasAmount(bankBalance) && (
+          <div className="dashboard-card">
+            <p>Bank Balance</p>
+            <h3>₹{bankBalance.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Cash Balance</p>
-          <h3>₹{cashBalance.toFixed(2)}</h3>
-        </div>
+        {hasAmount(cashBalance) && (
+          <div className="dashboard-card">
+            <p>Cash Balance</p>
+            <h3>₹{cashBalance.toFixed(2)}</h3>
+          </div>
+        )}
 
-        <div className="dashboard-card">
-          <p>Latest Transaction</p>
-          <h3>
-            {latestExpense
-              ? `${latestExpense.description} - ₹${Number(latestExpense.amount || 0).toFixed(2)} (${latestExpense.date || "No date"})`
-              : latestIncome
-                ? `${latestIncome.description} - ₹${Number(latestIncome.amount || 0).toFixed(2)} (${latestIncome.date || "No date"})`
-                : "No data"}
-          </h3>
-        </div>
+        {(latestExpense || latestIncome) && (
+          <div className="dashboard-card">
+            <p>Latest Transaction</p>
+            <h3>
+              {latestExpense
+                ? `${latestExpense.description} - ₹${Number(latestExpense.amount || 0).toFixed(2)} (${latestExpense.date || "No date"})`
+                : `${latestIncome.description} - ₹${Number(latestIncome.amount || 0).toFixed(2)} (${latestIncome.date || "No date"})`}
+            </h3>
+          </div>
+        )}
       </div>
 
       {chartData.length > 0 && (
@@ -180,6 +261,125 @@ export default function Dashboard({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {clearChallenge && (
+        <div
+          className="travel-modal-backdrop"
+          onClick={() => setClearChallenge(null)}
+        >
+          <section
+            className="travel-modal clear-month-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-month-title"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setClearChallenge(null);
+            }}
+          >
+            <div className="travel-modal-header">
+              <div>
+                <h2 id="clear-month-title">Clear {clearChallenge.month}?</h2>
+                <p>Only transactions in this month will be removed.</p>
+              </div>
+              <button
+                type="button"
+                className="travel-modal-close"
+                aria-label="Cancel clearing month"
+                onClick={() => setClearChallenge(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <form className="clear-month-form" onSubmit={clearSelectedMonth}>
+              <label htmlFor="clear-month-answer">
+                Solve this to continue: {clearChallenge.firstNumber} + {clearChallenge.secondNumber} = ?
+              </label>
+              <input
+                id="clear-month-answer"
+                type="number"
+                inputMode="numeric"
+                value={challengeInput}
+                onChange={(event) => setChallengeInput(event.target.value)}
+                required
+              />
+              <button
+                type="submit"
+                className="clear-month-confirm-btn"
+                disabled={!challengeSolved}
+              >
+                Clear {clearChallenge.month}
+              </button>
+            </form>
+            <button
+              type="button"
+              className="clear-all-link"
+              onClick={() => {
+                setClearChallenge(null);
+                openClearAllConfirmation();
+              }}
+            >
+              Clear All
+            </button>
+          </section>
+        </div>
+      )}
+
+      {clearAllOpen && (
+        <div
+          className="travel-modal-backdrop"
+          onClick={() => setClearAllOpen(false)}
+        >
+          <section
+            className="travel-modal clear-month-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-all-title"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setClearAllOpen(false);
+            }}
+          >
+            <div className="travel-modal-header">
+              <div>
+                <h2 id="clear-all-title">Clear all transactions?</h2>
+                <p>This permanently removes transactions from every month.</p>
+              </div>
+              <button
+                type="button"
+                className="travel-modal-close"
+                aria-label="Cancel clearing all transactions"
+                onClick={() => setClearAllOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <form className="clear-month-form" onSubmit={clearAllTransactions}>
+              <label htmlFor="clear-all-code">
+                Enter 00700 to confirm clearing all transactions.
+              </label>
+              <input
+                id="clear-all-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={clearAllInput}
+                onChange={(event) => setClearAllInput(event.target.value)}
+                required
+              />
+              <button
+                type="submit"
+                className="clear-month-confirm-btn"
+                disabled={clearAllInput !== "00700"}
+              >
+                Clear all transactions
+              </button>
+            </form>
+          </section>
         </div>
       )}
     </div>

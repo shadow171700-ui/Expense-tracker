@@ -2,23 +2,90 @@
   box-sizing: border-box;
 }
 
+button,
+a,
+.dashboard-card,
+.expense-row,
+.field-box,
+.search-box,
+.filter-box,
+.travel-expense-form input,
+.travel-expense-form select,
+.month-picker input {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(124, 58, 237, 0.45);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+  }
+
+  .dashboard-card:hover,
+  .expense-row:hover {
+    transform: translateY(-2px);
+    border-color: #c4b5fd;
+    box-shadow: 0 14px 28px rgba(79, 70, 229, 0.14);
+  }
+
+  .field-box:focus-within,
+  .search-box:focus-within,
+  .filter-box:focus-within,
+  .travel-expense-form input:hover,
+  .travel-expense-form select:hover,
+  .month-picker input:hover {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+  }
+}
+
+button:not(:disabled):active,
+a:active {
+  transform: translateY(0) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 body {
   margin: 0;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  background: linear-gradient(180deg, #7656d8 0%, #6d4be0 100%);
-  color: #1f2937;
+  background:
+    radial-gradient(900px circle at 8% -10%, rgba(196, 181, 253, 0.42), transparent 58%),
+    linear-gradient(180deg, #f8f9ff 0%, #f1f3f9 100%);
+  color: #172033;
 }
 
 #root {
   min-height: 100vh;
-  padding: 20px;
+  padding: 24px;
 }
 
 .app-shell {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .portfolio-footer {
@@ -27,10 +94,10 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 18px 22px;
-  border-radius: 16px;
-  background: rgba(17, 24, 39, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+  border-radius: 18px;
+  background: #151a2d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 32px rgba(24, 30, 55, 0.14);
 }
 
 .portfolio-footer-brand {
@@ -59,7 +126,7 @@ body {
   justify-content: center;
   padding: 10px 18px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+  background: linear-gradient(135deg, #7652e8, #6545d3);
   color: #fff;
   text-decoration: none;
   font-size: 14px;
@@ -70,16 +137,14 @@ body {
 .dashboard,
 .expense-form,
 .expense-list {
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 18px;
-  box-shadow: 0 12px 28px rgba(49, 31, 101, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 14px 38px rgba(31, 41, 69, 0.08);
+  border: 1px solid #e8eaf2;
 }
 
 .dashboard {
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 22px;
 }
 
 .dashboard-cards {
@@ -108,27 +173,90 @@ body {
   font: inherit;
 }
 
+.dashboard-clear-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-clear-btn:hover {
+  background: #fef2f2;
+}
+
+.clear-month-form {
+  display: grid;
+  gap: 12px;
+}
+
+.clear-all-link {
+  display: block;
+  margin: 14px 0 0 auto;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.clear-month-form label {
+  color: #374151;
+  font-weight: 600;
+}
+
+.clear-month-form input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.clear-month-confirm-btn {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clear-month-confirm-btn:disabled {
+  background: #fca5a5;
+  cursor: not-allowed;
+}
+
 .dashboard-card {
   min-width: 0;
-  background: linear-gradient(135deg, rgba(244, 244, 255, 1), rgba(255, 255, 255, 1));
-  border: 1px solid #ece7ff;
-  border-radius: 18px;
-  padding: 18px 20px;
-  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.08);
+  background: #fff;
+  border: 1px solid #e9eaf2;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 6px 18px rgba(31, 41, 69, 0.04);
 }
 
 .dashboard-card p {
   margin: 0;
-  color: #6b7280;
-  font-size: 18px;
-  font-weight: 500;
+  color: #697386;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .dashboard-card h3 {
-  margin: 12px 0 0;
-  font-size: 30px;
+  margin: 10px 0 0;
+  font-size: 26px;
   font-weight: 800;
-  color: #111827;
+  color: #172033;
   overflow-wrap: anywhere;
 }
 
@@ -167,10 +295,20 @@ body {
 }
 
 .expense-form {
-  padding: 18px 22px 18px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(168, 85, 247, 0.9));
-  border: none;
-  box-shadow: 0 12px 28px rgba(49, 31, 101, 0.18);
+  padding: 22px;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, 0.24), transparent 56%),
+    linear-gradient(
+      135deg,
+      rgba(89, 70, 207, 0.72) 0%,
+      rgba(112, 73, 216, 0.58) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 18px 42px rgba(49, 37, 115, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 
 .expense-form-box {
@@ -211,13 +349,15 @@ body {
 }
 
 .field-box {
-  background: rgba(255, 255, 255, 0.78);
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.84);
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   min-height: 72px;
   display: flex;
   align-items: center;
   padding: 0 18px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .field-box input,
@@ -250,18 +390,22 @@ body {
 .submit-btn {
   height: 72px;
   border: none;
-  border-radius: 18px;
-  background: linear-gradient(90deg, #8b5cf6 0%, #a855f7 100%);
+  border-radius: 14px;
+  background: linear-gradient(90deg, #28234f 0%, #392c70 100%);
   color: white;
   font-size: 28px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 12px 24px rgba(91, 33, 182, 0.24);
+  box-shadow: 0 10px 22px rgba(37, 31, 82, 0.22);
 }
 
 .expense-list-wrapper {
   display: grid;
   gap: 16px;
+}
+
+.expense-list {
+  padding: 22px;
 }
 
 .travel-expense-form {
@@ -301,7 +445,7 @@ body {
 .expense-toolbar {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 14px;
+  gap: 12px;
 }
 
 .search-box,
@@ -313,9 +457,9 @@ body {
 .filter-box {
   display: flex;
   align-items: center;
-  color: #4b5563;
-  background: rgba(243, 244, 246, 0.9);
-  border: 1px solid #e5e7eb;
+  color: #475467;
+  background: #f8f9fc;
+  border: 1px solid #e6e9f1;
   border-radius: 12px;
   min-height: 52px;
   padding: 0 14px;
@@ -351,9 +495,9 @@ body {
 }
 .list-title {
   margin: 0;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 800;
-  color: #111827;
+  color: #172033;
 }
 
 .expense-list-ul {
@@ -370,9 +514,9 @@ body {
   min-width: 0;
   align-items: center;
   gap: 14px;
-  background: rgba(248, 250, 252, 0.9);
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
+  background: #fbfcfe;
+  border: 1px solid #e7eaf1;
+  border-radius: 13px;
   padding: 16px 18px;
 }
 
@@ -384,7 +528,7 @@ body {
 .expense-name {
   font-size: 20px;
   font-weight: 700;
-  color: #111827;
+  color: #172033;
   overflow-wrap: anywhere;
 }
 
@@ -459,12 +603,12 @@ body {
 }
 
 .edit-btn {
-  background: #34d399;
+  background: #18a879;
   color: white;
 }
 
 .delete-btn {
-  background: #ef4444;
+  background: #e5484d;
   color: white;
 }
 
@@ -491,7 +635,8 @@ body {
   padding: 22px;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  border: 1px solid #e8eaf2;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28);
 }
 
 .travel-modal-header {
@@ -602,6 +747,12 @@ body {
     gap: 14px;
   }
 
+  .dashboard,
+  .expense-form,
+  .expense-list {
+    padding: 18px;
+  }
+
   .dashboard-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -698,7 +849,9 @@ body {
 
 @media (max-width: 480px) {
   body {
-    background: linear-gradient(180deg, #7c5ae6 0%, #6448db 100%);
+    background:
+      radial-gradient(600px circle at 10% -10%, rgba(196, 181, 253, 0.38), transparent 58%),
+      #f1f3f9;
   }
 
   #root {
@@ -708,11 +861,12 @@ body {
   .dashboard,
   .expense-form,
   .expense-list {
-    border-radius: 14px;
+    padding: 14px;
+    border-radius: 16px;
   }
 
   .dashboard-card {
-    padding: 14px 12px;
+    padding: 15px;
   }
 
   .dashboard-card p {
@@ -720,7 +874,7 @@ body {
   }
 
   .dashboard-card h3 {
-    font-size: 20px;
+    font-size: 22px;
     line-height: 1.3;
   }
 
@@ -791,5 +945,181 @@ body {
   .search-box,
   .filter-box {
     min-height: 48px;
+  }
+}
+
+.theme-toggle-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(900px circle at 8% -10%, rgba(91, 67, 151, 0.22), transparent 58%),
+    linear-gradient(180deg, #111522 0%, #171b2a 100%);
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .dashboard,
+:root[data-theme="dark"] .expense-list {
+  background: #202536;
+  border-color: #353c4f;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-theme="dark"] .dashboard-card {
+  background: #272d3e;
+  border-color: #3a4155;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="dark"] .dashboard-card p,
+:root[data-theme="dark"] .expense-date,
+:root[data-theme="dark"] .expense-row-details,
+:root[data-theme="dark"] .empty-message,
+:root[data-theme="dark"] .search-box,
+:root[data-theme="dark"] .filter-box {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .dashboard-card h3,
+:root[data-theme="dark"] .list-title,
+:root[data-theme="dark"] .expense-name {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .month-picker {
+  color: #cbd2e1;
+}
+
+:root[data-theme="dark"] .month-picker input,
+:root[data-theme="dark"] .theme-toggle-btn,
+:root[data-theme="dark"] .clear-month-form input {
+  background: #272d3e;
+  border-color: #454d62;
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .theme-toggle-btn:hover {
+  background: #343b50;
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2);
+}
+
+:root[data-theme="dark"] .dashboard-clear-btn {
+  background: #272d3e;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .expense-form {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, 0.14), transparent 56%),
+    linear-gradient(
+      135deg,
+      rgba(67, 55, 145, 0.62) 0%,
+      rgba(83, 55, 158, 0.5) 100%
+    );
+  border: 1px solid rgba(192, 174, 255, 0.24);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="dark"] .clear-month-form label {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .expense-row {
+  background: #242a3a;
+  border-color: #353c4f;
+}
+
+:root[data-theme="dark"] .expense-amount {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .income-amount {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .search-box,
+:root[data-theme="dark"] .filter-box {
+  background: #272d3e;
+  border-color: #353c4f;
+}
+
+:root[data-theme="dark"] .toolbar-input,
+:root[data-theme="dark"] .toolbar-select {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .toolbar-input::placeholder {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .travel-modal {
+  background: #202536;
+  border-color: #353c4f;
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .travel-modal-header h2,
+:root[data-theme="dark"] .travel-modal-totals strong,
+:root[data-theme="dark"] .travel-expense-list-title {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .travel-modal-header p,
+:root[data-theme="dark"] .travel-modal-totals span,
+:root[data-theme="dark"] .travel-trip-expenses li span {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .travel-modal-close,
+:root[data-theme="dark"] .travel-modal-totals div,
+:root[data-theme="dark"] .travel-trip-expenses li,
+:root[data-theme="dark"] .travel-expense-form {
+  background: #272d3e;
+  border-color: #3a4155;
+}
+
+:root[data-theme="dark"] .travel-modal-close {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .travel-expense-form input,
+:root[data-theme="dark"] .travel-expense-form select {
+  background: #202536;
+  border-color: #454d62;
+  color: #f1f3f9;
+}
+
+@media (hover: hover) {
+  :root[data-theme="dark"] .dashboard-card:hover,
+  :root[data-theme="dark"] .expense-row:hover {
+    border-color: #a78bfa;
+    box-shadow:
+      0 0 0 3px rgba(167, 139, 250, 0.18),
+      0 14px 28px rgba(0, 0, 0, 0.24);
+  }
+
+  :root[data-theme="dark"] .month-picker input:hover,
+  :root[data-theme="dark"] .search-box:hover,
+  :root[data-theme="dark"] .filter-box:hover,
+  :root[data-theme="dark"] .travel-expense-form input:hover,
+  :root[data-theme="dark"] .travel-expense-form select:hover {
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.18);
   }
 }

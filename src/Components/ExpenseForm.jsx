@@ -13,6 +13,7 @@ function createInitialExpense(selectedMonth) {
   return {
     description: "",
     subcategory: "",
+    customCategory: "",
     amount: "",
     category: "",
     date: selectedMonth === today.slice(0, 7) ? today : `${selectedMonth}-01`,
@@ -30,11 +31,17 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
 
   useEffect(() => {
     if (isEditing) {
+      const isCustomExpenseCategory =
+        (isEditing.type || "expense") === "expense" &&
+        isEditing.category &&
+        !expenseCategories.includes(isEditing.category);
+
       setExpense({
         description: isEditing.description || "",
         subcategory: isEditing.subcategory || "",
+        customCategory: isCustomExpenseCategory ? isEditing.category : "",
         amount: isEditing.amount || "",
-        category: isEditing.category || "",
+        category: isCustomExpenseCategory ? "Other" : isEditing.category || "",
         date: isEditing.date || "",
         type: isEditing.type || "expense",
         paymentMethod: isEditing.paymentMethod || "Cash",
@@ -48,12 +55,22 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
 
   function handleExpense(e) {
     e.preventDefault();
+    const isCustomExpenseCategory =
+      expense.type === "expense" &&
+      expense.category === "Other" &&
+      expense.customCategory.trim();
+    const category =
+      isCustomExpenseCategory
+        ? expense.customCategory.trim()
+        : expense.category;
     const normalizedType =
-      expense.type === "income" || incomeCategories.includes(expense.category)
+      expense.type === "income" ||
+      (!isCustomExpenseCategory && incomeCategories.includes(category))
         ? "income"
         : "expense";
 
-    const entry = { ...expense, type: normalizedType };
+    const entry = { ...expense, category, type: normalizedType };
+    delete entry.customCategory;
 
     if(isEditing){
       onAdd(isEditing.id, entry);
@@ -75,6 +92,7 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
               type: "expense",
               paymentMethod: expense.paymentMethod || "Cash",
               category: incomeCategories.includes(expense.category) ? "" : expense.category,
+              customCategory: "",
             })
           }
         >
@@ -89,6 +107,7 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
               type: "income",
               paymentMethod: expense.paymentMethod || "Cash",
               category: expenseCategories.includes(expense.category) ? "" : expense.category,
+              customCategory: "",
             })
           }
         >
@@ -141,7 +160,13 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
           <select
             required
             value={expense.category}
-            onChange={(e) => setExpense({ ...expense, category: e.target.value })}
+            onChange={(e) =>
+              setExpense({
+                ...expense,
+                category: e.target.value,
+                customCategory: "",
+              })
+            }
           >
             <option value="">Enter your category</option>
             {(expense.type === "income" ? incomeCategories : expenseCategories).map((category) => (
@@ -164,6 +189,23 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
           />
         </div>
       </div>
+
+      {expense.type === "expense" && expense.category === "Other" && (
+        <div className="field-row">
+          <div className="field-box">
+            <input
+              type="text"
+              aria-label="Custom expense category"
+              placeholder="Enter your category"
+              value={expense.customCategory || ""}
+              onChange={(e) =>
+                setExpense({ ...expense, customCategory: e.target.value })
+              }
+              required
+            />
+          </div>
+        </div>
+      )}
 
       <div className="field-row">
         <div className="field-box select-box">
