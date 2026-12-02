@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function useLocalStorage(key , initialExpense ) {
   const [value, setValue] = useState(()=>{
     const saved = localStorage.getItem(key);
+    if (key === "theme" && (saved === "dark" || saved === "light")) {
+      return saved;
+    }
     return saved ? JSON.parse(saved) : initialExpense;
   });
   

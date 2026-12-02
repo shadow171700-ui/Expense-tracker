@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isNestedExpense } from "../utils/expenseHelpers";
+import SavingsVault from "./SavingsVault";
 
 function hasAmount(value) {
   return Number.isFinite(value) && value !== 0;
@@ -14,6 +15,14 @@ export default function Dashboard({
   onClearMonth,
   onClearAll,
   openingBalances,
+  savingsVault,
+  setSavingsVault,
+  legacySavingsGoals = [],
+  legacyGoalMovements = [],
+  onLegacyGoalsMigrated,
+  goalBalanceIndex,
+  onAddGoalMovement,
+  vaultResetVersion,
 }) {
   const [clearChallenge, setClearChallenge] = useState(null);
   const [challengeInput, setChallengeInput] = useState("");
@@ -46,7 +55,17 @@ export default function Dashboard({
     0,
   );
 
-  const balance = totalIncome - totalExpense;
+  const monthlyGoalBalance = goalBalanceIndex.monthlyDeltas[selectedMonth] || {
+    cash: 0,
+    bank: 0,
+  };
+  const goalBalanceChanges = {
+    total: Number(monthlyGoalBalance.cash || 0) + Number(monthlyGoalBalance.bank || 0),
+    cash: Number(monthlyGoalBalance.cash || 0),
+    bank: Number(monthlyGoalBalance.bank || 0),
+  };
+
+  const balance = totalIncome - totalExpense + goalBalanceChanges.total;
 
   const totalSaving = monthlyExpenses.reduce((sum, item) => {
     const isSaving =
@@ -81,12 +100,46 @@ export default function Dashboard({
   const bankBalance = monthlyExpenses.reduce((balance, item) => {
     if ((item.paymentMethod || "Cash") !== "Bank") return balance;
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
-  }, openingBank);
+  }, openingBank) + goalBalanceChanges.bank;
 
   const cashBalance = monthlyExpenses.reduce((balance, item) => {
     if ((item.paymentMethod || "Cash") !== "Cash") return balance;
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
-  }, openingCash);
+  }, openingCash) + goalBalanceChanges.cash;
+
+  function getAvailableBalancesForDate(date) {
+    const expensesUntilDate = monthlyExpenses.filter(
+      (item) => String(item.date || "") <= date,
+    );
+    const goalMovementsUntilDate = Object.entries(
+      goalBalanceIndex.dailyDeltas,
+    ).reduce(
+      (balances, [movementDate, changes]) => {
+        if (
+          movementDate.slice(0, 7) === selectedMonth &&
+          movementDate <= date
+        ) {
+          balances.cash += Number(changes.cash || 0);
+          balances.bank += Number(changes.bank || 0);
+        }
+        return balances;
+      },
+      { cash: 0, bank: 0 },
+    );
+
+    return expensesUntilDate.reduce(
+      (balances, item) => {
+        const key = (item.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
+        const direction = item.type === "income" ? 1 : -1;
+        balances[key] += direction * Number(item.amount || 0);
+        return balances;
+      },
+      {
+        cash: openingCash + goalMovementsUntilDate.cash,
+        bank: openingBank + goalMovementsUntilDate.bank,
+      },
+    );
+  }
 
   const categoryColors = {
     Food: "#4f46e5",
@@ -238,6 +291,18 @@ export default function Dashboard({
         )}
       </div>
 
+      <SavingsVault
+        key={vaultResetVersion}
+        vaultRecord={savingsVault}
+        onVaultRecordChange={setSavingsVault}
+        legacyGoals={legacySavingsGoals}
+        legacyMovements={legacyGoalMovements}
+        onLegacyMigrated={onLegacyGoalsMigrated}
+        selectedMonth={selectedMonth}
+        getAvailableBalancesForDate={getAvailableBalancesForDate}
+        onAddMovement={onAddGoalMovement}
+      />
+
       {chartData.length > 0 && (
         <div className="dashboard-chart">
           <div
@@ -346,7 +411,7 @@ export default function Dashboard({
             <div className="travel-modal-header">
               <div>
                 <h2 id="clear-all-title">Clear all transactions?</h2>
-                <p>This permanently removes transactions from every month.</p>
+                <p>This permanently removes all transactions and savings goals.</p>
               </div>
               <button
                 type="button"

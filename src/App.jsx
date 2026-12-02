@@ -23,8 +23,45 @@ function getNextMonth(month) {
   return `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function getMonthDelta(expenses, month) {
-  return expenses.reduce(
+function readLegacyArray(key) {
+  const saved = localStorage.getItem(key);
+  if (!saved) return [];
+
+  const value = JSON.parse(saved);
+  if (!Array.isArray(value)) {
+    throw new Error(`Stored ${key} data must be an array.`);
+  }
+  return value;
+}
+
+function createGoalBalanceIndex(movements) {
+  return movements.reduce(
+    (index, movement) => {
+      const month = String(movement.date || "").slice(0, 7);
+      const date = String(movement.date || "");
+      if (!/^\d{4}-\d{2}$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return index;
+      }
+
+      const account =
+        (movement.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
+      const direction = movement.type === "deposit" ? -1 : 1;
+      const delta = direction * Number(movement.amount || 0);
+      const monthly = index.monthlyDeltas[month] || { cash: 0, bank: 0 };
+      const daily = index.dailyDeltas[date] || { cash: 0, bank: 0 };
+      monthly[account] += delta;
+      daily[account] += delta;
+      index.monthlyDeltas[month] = monthly;
+      index.dailyDeltas[date] = daily;
+      index.movementIds.push({ id: movement.id, date });
+      return index;
+    },
+    { movementIds: [], monthlyDeltas: {}, dailyDeltas: {} },
+  );
+}
+
+function getMonthDelta(expenses, goalBalanceIndex, month) {
+  const transactionDelta = expenses.reduce(
     (delta, item) => {
       if (
         isNestedExpense(item) ||
@@ -40,12 +77,21 @@ function getMonthDelta(expenses, month) {
     },
     { cash: 0, bank: 0 },
   );
+
+  const goalDelta = goalBalanceIndex.monthlyDeltas[month] || {};
+  transactionDelta.cash += Number(goalDelta.cash || 0);
+  transactionDelta.bank += Number(goalDelta.bank || 0);
+  return transactionDelta;
 }
 
-function getInitialMonthBalance(expenses) {
+function getInitialMonthBalance(expenses, goalBalanceIndex) {
   const currentMonth = getCurrentMonth();
-  const firstTransactionMonth = expenses
-    .filter((item) => !isNestedExpense(item))
+  const firstTransactionMonth = [
+    ...expenses.filter((item) => !isNestedExpense(item)),
+    ...goalBalanceIndex.movementIds.map((movement) => ({
+      date: movement.date,
+    })),
+  ]
     .map((item) => String(item.date || "").slice(0, 7))
     .filter((month) => /^\d{4}-\d{2}$/.test(month) && month <= currentMonth)
     .sort()[0];
@@ -57,12 +103,12 @@ function getInitialMonthBalance(expenses) {
   };
 }
 
-function getOpeningBalances(expenses, balanceAnchor, targetMonth) {
+function getOpeningBalances(expenses, goalBalanceIndex, balanceAnchor, targetMonth) {
   let month = balanceAnchor.month;
   let balances = { cash: balanceAnchor.cash, bank: balanceAnchor.bank };
 
   while (month < targetMonth) {
-    const delta = getMonthDelta(expenses, month);
+    const delta = getMonthDelta(expenses, goalBalanceIndex, month);
     balances.cash += delta.cash;
     balances.bank += delta.bank;
     month = getNextMonth(month);
@@ -70,7 +116,7 @@ function getOpeningBalances(expenses, balanceAnchor, targetMonth) {
 
   while (month > targetMonth) {
     month = getPreviousMonth(month);
-    const delta = getMonthDelta(expenses, month);
+    const delta = getMonthDelta(expenses, goalBalanceIndex, month);
     balances.cash -= delta.cash;
     balances.bank -= delta.bank;
   }
@@ -80,13 +126,34 @@ function getOpeningBalances(expenses, balanceAnchor, targetMonth) {
 
 function App() {
   const [expense, setExpense] = useLocalStorage("expense", []);
+  const [legacySavingsGoals, setLegacySavingsGoals] = useState(() =>
+    readLegacyArray("savingsGoals").map((goal) => ({
+      ...goal,
+      id: goal.id || crypto.randomUUID(),
+    })),
+  );
+  const [legacyGoalMovements, setLegacyGoalMovements] = useState(() =>
+    readLegacyArray("goalMovements").map((movement) => ({
+      ...movement,
+      id: movement.id || crypto.randomUUID(),
+    })),
+  );
+  const [goalBalanceIndex, setGoalBalanceIndex] = useLocalStorage(
+    "goalBalanceIndex",
+    createGoalBalanceIndex(legacyGoalMovements),
+  );
+  const [savingsVault, setSavingsVault] = useLocalStorage(
+    "savingsGoalsVault",
+    null,
+  );
   const [balanceAnchor, setBalanceAnchor] = useLocalStorage(
     "monthBalance",
-    getInitialMonthBalance(expense),
+    getInitialMonthBalance(expense, goalBalanceIndex),
   );
   const [theme, setTheme] = useLocalStorage("theme", "light");
   const [editing, setEditing] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
+  const [vaultResetVersion, setVaultResetVersion] = useState(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -138,6 +205,69 @@ function App() {
     );
     setEditing(null);
   }
+  function onUpdateExpense(id, updatedExpense) {
+    setExpense((currentExpenses) =>
+      currentExpenses.map((item) =>
+        item.id === id
+          ? {
+              ...updatedExpense,
+              id,
+              type: updatedExpense.type || item.type || "expense",
+            }
+          : item,
+      ),
+    );
+  }
+  function onAddGoalMovement(movement) {
+    const month = String(movement.date || "").slice(0, 7);
+    const date = String(movement.date || "");
+    if (!/^\d{4}-\d{2}$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new Error("A valid goal movement date is required.");
+    }
+
+    const account =
+      (movement.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
+    const direction = movement.type === "deposit" ? -1 : 1;
+    const delta = direction * Number(movement.amount || 0);
+    setGoalBalanceIndex((currentIndex) => {
+      const previousMonthly = currentIndex.monthlyDeltas[month] || {
+        cash: 0,
+        bank: 0,
+      };
+      const previousDaily = currentIndex.dailyDeltas[date] || {
+        cash: 0,
+        bank: 0,
+      };
+
+      return {
+        movementIds: [
+          ...currentIndex.movementIds,
+          { id: movement.id, date },
+        ],
+        monthlyDeltas: {
+          ...currentIndex.monthlyDeltas,
+          [month]: {
+            ...previousMonthly,
+            [account]: previousMonthly[account] + delta,
+          },
+        },
+        dailyDeltas: {
+          ...currentIndex.dailyDeltas,
+          [date]: {
+            ...previousDaily,
+            [account]: previousDaily[account] + delta,
+          },
+        },
+      };
+    });
+  }
+
+  function onLegacyGoalsMigrated() {
+    localStorage.removeItem("savingsGoals");
+    localStorage.removeItem("goalMovements");
+    setLegacySavingsGoals([]);
+    setLegacyGoalMovements([]);
+  }
   function startEdit(expense) {
     console.log(expense);
     setEditing(expense);
@@ -172,6 +302,17 @@ function App() {
 
   function onClearAll() {
     setExpense([]);
+    setSavingsVault(null);
+    setVaultResetVersion((version) => version + 1);
+    setGoalBalanceIndex({
+      movementIds: [],
+      monthlyDeltas: {},
+      dailyDeltas: {},
+    });
+    localStorage.removeItem("savingsGoals");
+    localStorage.removeItem("goalMovements");
+    setLegacySavingsGoals([]);
+    setLegacyGoalMovements([]);
     setBalanceAnchor({
       month: getCurrentMonth(),
       cash: 0,
@@ -193,7 +334,20 @@ function App() {
           }
           onClearMonth={onClearMonth}
           onClearAll={onClearAll}
-          openingBalances={getOpeningBalances(expense, balanceAnchor, selectedMonth)}
+          openingBalances={getOpeningBalances(
+            expense,
+            goalBalanceIndex,
+            balanceAnchor,
+            selectedMonth,
+          )}
+          goalBalanceIndex={goalBalanceIndex}
+          savingsVault={savingsVault}
+          setSavingsVault={setSavingsVault}
+          legacySavingsGoals={legacySavingsGoals}
+          legacyGoalMovements={legacyGoalMovements}
+          onLegacyGoalsMigrated={onLegacyGoalsMigrated}
+          onAddGoalMovement={onAddGoalMovement}
+          vaultResetVersion={vaultResetVersion}
         />
       </div>
       <div className="expense-form">
@@ -210,6 +364,7 @@ function App() {
           onDelete={onDelete}
           edit={startEdit}
           onAddExpense={onAdd}
+          onUpdateExpense={onUpdateExpense}
         />
       </div>
 

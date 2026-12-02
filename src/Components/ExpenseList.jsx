@@ -8,7 +8,14 @@ function getLocalDate() {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) {
+function ExpenseList({
+  expenses,
+  selectedMonth,
+  edit,
+  onDelete,
+  onAddExpense,
+  onUpdateExpense,
+}) {
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("All");
   const [sortBy, setSortBy] = useState("date");
@@ -18,6 +25,7 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
   const [itemAmount, setItemAmount] = useState("");
   const [itemDate, setItemDate] = useState(getLocalDate);
   const [itemPaymentMethod, setItemPaymentMethod] = useState("Cash");
+  const [editingDetailId, setEditingDetailId] = useState(null);
 
   const categories = [
     "All",
@@ -66,6 +74,7 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
 
   function openEntry(entry) {
     setSelectedEntryId(entry.id);
+    setEditingDetailId(null);
     setItemDescription("");
     setItemCategory("");
     setItemAmount("");
@@ -75,7 +84,7 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
 
   function addEntryDetail(event) {
     event.preventDefault();
-    onAddExpense({
+    const detail = {
       description: itemDescription.trim(),
       subcategory: itemCategory.trim(),
       amount: Number(itemAmount),
@@ -84,10 +93,36 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
       type: "expense",
       paymentMethod: itemPaymentMethod,
       parentEntryId: selectedEntryId,
-    });
+    };
+
+    if (editingDetailId) {
+      onUpdateExpense(editingDetailId, detail);
+    } else {
+      onAddExpense(detail);
+    }
+
+    setEditingDetailId(null);
     setItemDescription("");
     setItemCategory("");
     setItemAmount("");
+    setItemPaymentMethod("Cash");
+  }
+
+  function startEditDetail(item) {
+    setEditingDetailId(item.id);
+    setItemDescription(item.description || "");
+    setItemCategory(item.subcategory || item.category || "");
+    setItemAmount(String(item.amount || ""));
+    setItemDate(item.date || getLocalDate());
+    setItemPaymentMethod(item.paymentMethod || "Cash");
+  }
+
+  function cancelEditDetail() {
+    setEditingDetailId(null);
+    setItemDescription("");
+    setItemCategory("");
+    setItemAmount("");
+    setItemDate(getLocalDate());
     setItemPaymentMethod("Cash");
   }
 
@@ -290,7 +325,18 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
                 onChange={(event) => setItemDate(event.target.value)}
                 required
               />
-              <button type="submit" className="travel-expense-submit">Add expense</button>
+              <button type="submit" className="travel-expense-submit">
+                {editingDetailId ? "Update expense" : "Add expense"}
+              </button>
+              {editingDetailId && (
+                <button
+                  type="button"
+                  className="travel-expense-cancel"
+                  onClick={cancelEditDetail}
+                >
+                  Cancel edit
+                </button>
+              )}
             </form>
 
             <h3 className="travel-expense-list-title">Details ({entryDetails.length})</h3>
@@ -307,8 +353,20 @@ function ExpenseList({ expenses, selectedMonth, edit, onDelete, onAddExpense }) 
                     </div>
                     <strong>-₹{Number(item.amount || 0).toFixed(2)}</strong>
                     <div className="expense-item-actions">
-                      <button className="edit-btn" onClick={() => edit(item)}>Edit</button>
-                      <button className="delete-btn" onClick={() => onDelete(item.id)}>Delete</button>
+                      <button
+                        type="button"
+                        className="edit-btn"
+                        onClick={() => startEditDetail(item)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="delete-btn"
+                        onClick={() => onDelete(item.id)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </li>
                 ))}
