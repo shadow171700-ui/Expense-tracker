@@ -70,7 +70,8 @@ function getMonthDelta(expenses, goalBalanceIndex, month) {
         return delta;
       }
 
-      const balanceKey = (item.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
+      const balanceKey =
+        (item.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
       const direction = item.type === "income" ? 1 : -1;
       delta[balanceKey] += direction * Number(item.amount || 0);
       return delta;
@@ -103,7 +104,12 @@ function getInitialMonthBalance(expenses, goalBalanceIndex) {
   };
 }
 
-function getOpeningBalances(expenses, goalBalanceIndex, balanceAnchor, targetMonth) {
+function getOpeningBalances(
+  expenses,
+  goalBalanceIndex,
+  balanceAnchor,
+  targetMonth,
+) {
   let month = balanceAnchor.month;
   let balances = { cash: balanceAnchor.cash, bank: balanceAnchor.bank };
 
@@ -185,7 +191,11 @@ function App() {
   function onAdd(newExpense) {
     setExpense([
       ...expense,
-      { ...newExpense, id: crypto.randomUUID(), type: newExpense.type || "expense" },
+      {
+        ...newExpense,
+        id: crypto.randomUUID(),
+        type: newExpense.type || "expense",
+      },
     ]);
   }
   function onDelete(id) {
@@ -199,7 +209,11 @@ function App() {
     setExpense(
       expense.map((e) =>
         e.id === id
-          ? { ...updatedExpense, id, type: updatedExpense.type || e.type || "expense" }
+          ? {
+              ...updatedExpense,
+              id,
+              type: updatedExpense.type || e.type || "expense",
+            }
           : e,
       ),
     );
@@ -240,10 +254,7 @@ function App() {
       };
 
       return {
-        movementIds: [
-          ...currentIndex.movementIds,
-          { id: movement.id, date },
-        ],
+        movementIds: [...currentIndex.movementIds, { id: movement.id, date }],
         monthlyDeltas: {
           ...currentIndex.monthlyDeltas,
           [month]: {
@@ -288,7 +299,10 @@ function App() {
       return currentExpenses
         .filter((item) => !monthEntryIds.has(item.id))
         .map((item) => {
-          if (monthEntryIds.has(item.parentEntryId) || monthEntryIds.has(item.parentTripId)) {
+          if (
+            monthEntryIds.has(item.parentEntryId) ||
+            monthEntryIds.has(item.parentTripId)
+          ) {
             const detachedItem = { ...item };
             delete detachedItem.parentEntryId;
             delete detachedItem.parentTripId;
@@ -330,7 +344,9 @@ function App() {
           onMonthChange={onMonthChange}
           theme={theme}
           onThemeChange={() =>
-            setTheme((currentTheme) => currentTheme === "dark" ? "light" : "dark")
+            setTheme((currentTheme) =>
+              currentTheme === "dark" ? "light" : "dark",
+            )
           }
           onClearMonth={onClearMonth}
           onClearAll={onClearAll}
