@@ -211,29 +211,36 @@ export default function Dashboard({
 
   return (
     <div className="dashboard">
-      <div className="month-picker">
-        <label htmlFor="dashboard-month">Month</label>
-        <input
-          id="dashboard-month"
-          type="month"
-          value={selectedMonth}
-          onChange={(event) => onMonthChange(event.target.value)}
-        />
-        <button
-          type="button"
-          className="theme-toggle-btn"
-          onClick={onThemeChange}
-          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-        >
-          <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
-        </button>
-        <button
-          type="button"
-          className="dashboard-clear-btn"
-          onClick={openClearChallenge}
-        >
-          Clear
-        </button>
+      <div className="dashboard-topbar">
+        <div className="dashboard-intro">
+          <span>FINANCE OVERVIEW</span>
+          <h1>Monthly overview</h1>
+          <p>A clear snapshot of your cash flow.</p>
+        </div>
+        <div className="month-picker">
+          <label htmlFor="dashboard-month">Month</label>
+          <input
+            id="dashboard-month"
+            type="month"
+            value={selectedMonth}
+            onChange={(event) => onMonthChange(event.target.value)}
+          />
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={onThemeChange}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+          </button>
+          <button
+            type="button"
+            className="dashboard-clear-btn"
+            onClick={openClearChallenge}
+          >
+            Clear
+          </button>
+        </div>
       </div>
 
       <div className="dashboard-cards">
@@ -280,7 +287,7 @@ export default function Dashboard({
         )}
 
         {(latestExpense || latestIncome) && (
-          <div className="dashboard-card">
+          <div className="dashboard-card dashboard-card-latest">
             <p>Latest Transaction</p>
             <h3>
               {latestExpense

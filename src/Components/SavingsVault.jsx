@@ -19,6 +19,7 @@ export default function SavingsVault({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [unlockedGoals, setUnlockedGoals] = useState({});
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [goalName, setGoalName] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
   const [targetDate, setTargetDate] = useState("");
@@ -48,6 +49,7 @@ export default function SavingsVault({
 
   function clearFormState() {
     setUnlockedGoals({});
+    setShowCreateForm(false);
     setGoalName("");
     setTargetAmount("");
     setTargetDate("");
@@ -66,6 +68,7 @@ export default function SavingsVault({
 
   function openVault() {
     clearFormState();
+    setShowCreateForm(storedGoals.length === 0);
     if (!vaultRecord && hasLegacyData) {
       setMigrationData({
         goals: legacyGoals,
@@ -147,6 +150,7 @@ export default function SavingsVault({
         setMigrationData(null);
         setMigrationIndex(0);
         setMigrationRecords([]);
+        setShowCreateForm(nextRecords.length === 0);
       } else {
         setMigrationRecords(nextRecords);
         setMigrationIndex(nextIndex);
@@ -197,10 +201,7 @@ export default function SavingsVault({
       const nextRecords = [...storedGoals, { id: goal.id, encrypted }];
       onVaultRecordChange({ version: 2, goals: nextRecords });
       onLegacyMigrated();
-      setUnlockedGoals((current) => ({
-        ...current,
-        [goal.id]: { data, code: newCode },
-      }));
+      setShowCreateForm(false);
       setGoalName("");
       setTargetAmount("");
       setTargetDate("");
@@ -273,6 +274,7 @@ export default function SavingsVault({
       onVaultRecordChange({ version: 2, goals: nextRecords });
 
       if (nextData.goals.length === 0) {
+        setShowCreateForm(nextRecords.length === 0);
         setUnlockedGoals((current) => {
           const next = { ...current };
           delete next[goalId];
@@ -455,6 +457,7 @@ export default function SavingsVault({
                           getAvailableBalancesForDate={
                             getAvailableBalancesForDate
                           }
+                          goalSecurityCode={unlocked.code}
                           onSaveData={(data, movement) =>
                             saveGoalData(record.id, data, movement)
                           }
@@ -477,8 +480,9 @@ export default function SavingsVault({
                           className="savings-vault-form"
                           onSubmit={(event) => unlockGoal(event, record)}
                         >
+                          <h3>Goal {index + 1}</h3>
                           <label>
-                            Enter this goal's code
+                            Enter Goal {index + 1}'s security code
                             <input
                               type="password"
                               value={unlockCode}
@@ -523,7 +527,7 @@ export default function SavingsVault({
                         <button
                           type="button"
                           className="savings-goal-add-btn"
-                          aria-label={`Unlock goal ${index + 1}`}
+                          aria-label={`Open Goal ${index + 1}`}
                           onClick={() => {
                             setUnlockingGoalId(record.id);
                             setUnlockCode("");
@@ -534,83 +538,129 @@ export default function SavingsVault({
                             });
                           }}
                         >
-                          Unlock goal
+                          <span className="savings-vault-goal-index">
+                            Goal {index + 1}
+                          </span>
+                          <span className="savings-vault-goal-hint">
+                            Open with your security code
+                          </span>
+                          <span
+                            className="savings-vault-goal-arrow"
+                            aria-hidden="true"
+                          >
+                            &rarr;
+                          </span>
                         </button>
                       )}
                     </article>
                   );
                 })}
 
-                <form className="savings-vault-form" onSubmit={createGoal}>
-                  <h3>{storedGoals.length ? "Create another goal" : "Create a goal"}</h3>
-                  <label>
-                    Goal name
-                    <input
-                      type="text"
-                      value={goalName}
-                      onChange={(event) => setGoalName(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Goal amount
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={targetAmount}
-                      onChange={(event) => setTargetAmount(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Goal date
-                    <input
-                      type="date"
-                      value={targetDate}
-                      onChange={(event) => setTargetDate(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Create this goal's code (4 or more characters)
-                    <input
-                      type="password"
-                      value={newCode}
-                      onChange={(event) => setNewCode(event.target.value)}
-                      minLength={MINIMUM_CODE_LENGTH}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Confirm this goal's code
-                    <input
-                      type="password"
-                      value={confirmNewCode}
-                      onChange={(event) =>
-                        setConfirmNewCode(event.target.value)
-                      }
-                      minLength={MINIMUM_CODE_LENGTH}
-                      required
-                    />
-                  </label>
-                  {errorMessage && (
-                    <p className="savings-vault-error" role="alert">
-                      {errorMessage}
-                    </p>
-                  )}
+                {storedGoals.length > 0 && !showCreateForm && (
                   <button
-                    type="submit"
-                    className="savings-goal-create-btn"
-                    disabled={isBusy}
+                    type="button"
+                    className="savings-goal-create-btn savings-vault-new-goal-btn"
+                    onClick={() => {
+                      setErrorMessage("");
+                      setShowCreateForm(true);
+                    }}
                   >
-                    {isBusy
-                      ? "Please wait..."
-                      : storedGoals.length
-                        ? "Create goal"
-                        : "OK"}
+                    Create new goal
                   </button>
-                </form>
+                )}
+
+                {showCreateForm && (
+                  <form className="savings-vault-form" onSubmit={createGoal}>
+                    <h3>
+                      {storedGoals.length ? "Create a new goal" : "Create a goal"}
+                    </h3>
+                    <label>
+                      Goal name
+                      <input
+                        type="text"
+                        value={goalName}
+                        onChange={(event) => setGoalName(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Goal amount
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={targetAmount}
+                        onChange={(event) => setTargetAmount(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Goal date
+                      <input
+                        type="date"
+                        value={targetDate}
+                        onChange={(event) => setTargetDate(event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Create this goal's code (4 or more characters)
+                      <input
+                        type="password"
+                        value={newCode}
+                        onChange={(event) => setNewCode(event.target.value)}
+                        minLength={MINIMUM_CODE_LENGTH}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Confirm this goal's code
+                      <input
+                        type="password"
+                        value={confirmNewCode}
+                        onChange={(event) =>
+                          setConfirmNewCode(event.target.value)
+                        }
+                        minLength={MINIMUM_CODE_LENGTH}
+                        required
+                      />
+                    </label>
+                    {errorMessage && (
+                      <p className="savings-vault-error" role="alert">
+                        {errorMessage}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="savings-goal-create-btn"
+                      disabled={isBusy}
+                    >
+                      {isBusy
+                        ? "Please wait..."
+                        : storedGoals.length
+                          ? "Create goal"
+                          : "OK"}
+                    </button>
+                    {storedGoals.length > 0 && (
+                      <button
+                        type="button"
+                        className="savings-goal-cancel-btn"
+                        onClick={() => {
+                          setShowCreateForm(false);
+                          setGoalName("");
+                          setTargetAmount("");
+                          setTargetDate("");
+                          setNewCode("");
+                          setConfirmNewCode("");
+                          setErrorMessage("");
+                        }}
+                        disabled={isBusy}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </form>
+                )}
               </>
             )}
           </section>

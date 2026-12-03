@@ -28,12 +28,19 @@ function getSavedAmount(movements, goalId) {
     );
 }
 
+function getDeleteChallenge() {
+    const first = Math.floor(Math.random() * 8) + 2;
+    const second = Math.floor(Math.random() * 8) + 2;
+    return { first, second, answer: first * second };
+}
+
 export function SavingsGoalsManager({
   goals = [],
   movements = [],
   selectedMonth,
   getAvailableBalancesForDate,
   onSaveData,
+  goalSecurityCode,
   isSaving,
   saveError,
   showHeader = true,
@@ -47,6 +54,12 @@ export function SavingsGoalsManager({
   const [actionDate, setActionDate] = useState(() => getFormDate(selectedMonth));
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [actionError, setActionError] = useState("");
+  const [deletingGoalId, setDeletingGoalId] = useState(null);
+  const [deleteSecurityCode, setDeleteSecurityCode] = useState("");
+  const [deleteMathAnswer, setDeleteMathAnswer] = useState("");
+  const [deleteDate, setDeleteDate] = useState(() => getFormDate(selectedMonth));
+  const [deleteChallenge, setDeleteChallenge] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
 
   async function createGoal(event) {
     event.preventDefault();
@@ -75,6 +88,61 @@ export function SavingsGoalsManager({
   function cancelAction() {
     setActiveAction(null);
     setActionError("");
+  }
+
+  function startDelete(goalId) {
+    setDeletingGoalId(goalId);
+    setDeleteSecurityCode("");
+    setDeleteMathAnswer("");
+    setDeleteDate(getFormDate(selectedMonth));
+    setDeleteChallenge(getDeleteChallenge());
+    setDeleteError("");
+  }
+
+  function cancelDelete() {
+    setDeletingGoalId(null);
+    setDeleteSecurityCode("");
+    setDeleteMathAnswer("");
+    setDeleteDate(getFormDate(selectedMonth));
+    setDeleteChallenge(null);
+    setDeleteError("");
+  }
+
+  async function confirmDelete(event, goal) {
+    event.preventDefault();
+    setDeleteError("");
+
+    if (deleteSecurityCode !== goalSecurityCode) {
+      setDeleteError("That goal's security code is incorrect.");
+      return;
+    }
+
+    if (!deleteChallenge || Number(deleteMathAnswer) !== deleteChallenge.answer) {
+      setDeleteError("The math answer is incorrect. Try again.");
+      return;
+    }
+
+    const remainingAmount = Math.max(0, getSavedAmount(movements, goal.id));
+    const returnMovement = remainingAmount > 0
+      ? {
+          id: crypto.randomUUID(),
+          goalId: goal.id,
+          type: "withdraw",
+          amount: remainingAmount,
+          date: deleteDate,
+          paymentMethod: "Cash",
+        }
+      : null;
+    const nextMovements = returnMovement
+      ? [...movements, returnMovement]
+      : movements;
+    const saved = await onSaveData({
+      goals: goals.filter((item) => item.id !== goal.id),
+      movements: nextMovements,
+    }, returnMovement);
+    if (!saved) {
+      setDeleteError("The goal could not be deleted. Please try again.");
+    }
   }
 
   async function submitAction(event, goal, savedAmount) {
@@ -174,7 +242,6 @@ export function SavingsGoalsManager({
               .filter((movement) => movement.goalId === goal.id)
               .slice()
               .reverse();
-            const canDelete = Math.abs(savedAmount) < 0.005;
 
             return (
               <article className="savings-goal-card" key={goal.id}>
@@ -186,23 +253,91 @@ export function SavingsGoalsManager({
                   <button
                     type="button"
                     className="savings-goal-delete"
-                    onClick={() =>
-                      onSaveData({
-                        goals: goals.filter((item) => item.id !== goal.id),
-                        movements,
-                      })
-                    }
-                    disabled={!canDelete || isSaving}
-                    title={
-                      canDelete
-                        ? "Delete this goal"
-                        : "Withdraw the saved amount before deleting this goal"
-                    }
+                    onClick={() => startDelete(goal.id)}
+                    disabled={isSaving}
+                    title="Confirm with this goal's code and a math puzzle"
                     aria-label={`Delete ${goal.name} goal`}
                   >
-                    ×
+                    Delete Goal
                   </button>
                 </div>
+
+                {deletingGoalId === goal.id && (
+                  <form
+                    className="savings-goal-delete-confirm"
+                    onSubmit={(event) => confirmDelete(event, goal)}
+                  >
+                    <h4>Confirm goal deletion</h4>
+                    <p>
+                      Enter this goal's security code and solve the puzzle.
+                      {safeSavedAmount > 0 &&
+                        ` ₹${safeSavedAmount.toFixed(2)} will be returned to Cash.`}
+                      {" "}Deleting also removes its history.
+                    </p>
+                    <label>
+                      Security code
+                      <input
+                        type="password"
+                        value={deleteSecurityCode}
+                        onChange={(event) =>
+                          setDeleteSecurityCode(event.target.value)
+                        }
+                        minLength={4}
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                    <label>
+                      {deleteChallenge
+                        ? `Solve: ${deleteChallenge.first} × ${deleteChallenge.second} = ?`
+                        : "Math puzzle"}
+                      <input
+                        type="number"
+                        step="1"
+                        value={deleteMathAnswer}
+                        onChange={(event) =>
+                          setDeleteMathAnswer(event.target.value)
+                        }
+                        required
+                      />
+                    </label>
+                    {safeSavedAmount > 0 && (
+                      <label className="savings-goal-delete-return-date">
+                        Return date
+                        <input
+                          type="date"
+                          min={`${selectedMonth}-01`}
+                          max={getLastDateOfMonth(selectedMonth)}
+                          value={deleteDate}
+                          onChange={(event) => setDeleteDate(event.target.value)}
+                          required
+                        />
+                      </label>
+                    )}
+                    {deleteError && (
+                      <p className="savings-goal-error" role="alert">
+                        {deleteError}
+                      </p>
+                    )}
+                    <div className="savings-goal-action-buttons">
+                      <button
+                        type="submit"
+                        className="savings-goal-delete-confirm-btn"
+                        disabled={isSaving}
+                      >
+                        {isSaving ? "Please wait..." : "Delete goal"}
+                      </button>
+                      <button
+                        type="button"
+                        className="savings-goal-cancel-btn"
+                        onClick={cancelDelete}
+                        disabled={isSaving}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 <div className="savings-goal-amounts">
                   <strong>₹{safeSavedAmount.toFixed(2)}</strong>

@@ -82,6 +82,13 @@ function ExpenseForm({ isEditing, onAdd, selectedMonth }) {
 
   return (
     <form onSubmit={handleExpense} className="expense-form-box">
+      <div className="expense-form-heading">
+        <div>
+          <span>TRANSACTIONS</span>
+          <h2>{isEditing ? "Edit transaction" : "Add a transaction"}</h2>
+        </div>
+        <p>Record income or expenses for this month.</p>
+      </div>
       <div className="type-toggle">
         <button
           type="button"

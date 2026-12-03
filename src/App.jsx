@@ -5,6 +5,11 @@ import ExpenseForm from "./Components/ExpenseForm";
 import ExpenseList from "./Components/ExpenseList";
 import useLocalStorage from "./Hooks/useLocalStorage";
 import { isNestedExpense } from "./utils/expenseHelpers";
+import portfolioAccessCode from "./portfolioAccessCode";
+
+const PORTFOLIO_URL =
+  "https://shadow171700-ui.github.io/Portfolio/?utm_source=chatgpt.com";
+const PORTFOLIO_ACCESS_CODE_PLACEHOLDER = "CHANGE_ME";
 
 function getCurrentMonth() {
   const today = new Date();
@@ -160,6 +165,9 @@ function App() {
   const [editing, setEditing] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
   const [vaultResetVersion, setVaultResetVersion] = useState(0);
+  const [isPortfolioAccessOpen, setIsPortfolioAccessOpen] = useState(false);
+  const [portfolioCodeInput, setPortfolioCodeInput] = useState("");
+  const [portfolioAccessError, setPortfolioAccessError] = useState("");
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -288,6 +296,37 @@ function App() {
     setSelectedMonth(month);
   }
 
+  function openPortfolioAccess(event) {
+    event.preventDefault();
+    setPortfolioCodeInput("");
+    setPortfolioAccessError("");
+    setIsPortfolioAccessOpen(true);
+  }
+
+  function closePortfolioAccess() {
+    setIsPortfolioAccessOpen(false);
+    setPortfolioCodeInput("");
+    setPortfolioAccessError("");
+  }
+
+  function submitPortfolioAccess(event) {
+    event.preventDefault();
+    if (portfolioAccessCode === PORTFOLIO_ACCESS_CODE_PLACEHOLDER) {
+      setPortfolioAccessError(
+        "Set your access code in src/portfolioAccessCode.js first.",
+      );
+      return;
+    }
+    if (portfolioCodeInput !== portfolioAccessCode) {
+      setPortfolioCodeInput("");
+      setPortfolioAccessError("Code is wrong");
+      return;
+    }
+
+    window.open(PORTFOLIO_URL, "_blank", "noopener,noreferrer");
+    closePortfolioAccess();
+  }
+
   function onClearMonth(month) {
     setExpense((currentExpenses) => {
       const monthEntryIds = new Set(
@@ -393,13 +432,82 @@ function App() {
 
         <a
           className="portfolio-footer-link"
-          href="https://shadow171700-ui.github.io/Portfolio/?utm_source=chatgpt.com"
+          href={PORTFOLIO_URL}
           target="_blank"
           rel="noreferrer"
+          onClick={openPortfolioAccess}
         >
           Portfolio
         </a>
       </footer>
+
+      {isPortfolioAccessOpen && (
+        <div
+          className="travel-modal-backdrop"
+          onClick={closePortfolioAccess}
+        >
+          <section
+            className="travel-modal portfolio-access-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="portfolio-access-title"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closePortfolioAccess();
+            }}
+            tabIndex="-1"
+          >
+            <div className="travel-modal-header">
+              <div>
+                <h2 id="portfolio-access-title">Portfolio access</h2>
+                <p>Enter the access code to continue.</p>
+              </div>
+              <button
+                type="button"
+                className="travel-modal-close"
+                aria-label="Close portfolio access"
+                onClick={closePortfolioAccess}
+              >
+                ×
+              </button>
+            </div>
+            <form
+              className="portfolio-access-form"
+              onSubmit={submitPortfolioAccess}
+            >
+              <label htmlFor="portfolio-access-code">Security code</label>
+              <input
+                id="portfolio-access-code"
+                type="password"
+                value={portfolioCodeInput}
+                onChange={(event) =>
+                  setPortfolioCodeInput(event.target.value)
+                }
+                autoComplete="off"
+                autoFocus
+                required
+              />
+              {portfolioAccessError && (
+                <p className="savings-vault-error" role="alert">
+                  {portfolioAccessError}
+                </p>
+              )}
+              <div className="portfolio-access-actions">
+                <button type="submit" className="savings-goal-create-btn">
+                  Continue
+                </button>
+                <button
+                  type="button"
+                  className="savings-goal-cancel-btn"
+                  onClick={closePortfolioAccess}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
