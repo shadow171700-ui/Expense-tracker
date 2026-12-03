@@ -2748,6 +2748,187 @@ body {
   }
 }
 
+body {
+  font-size: 15px;
+}
+
+.dashboard-intro > span,
+.expense-form-heading > div > span {
+  font-size: 11px;
+}
+
+.dashboard-intro h1 {
+  font-size: clamp(25px, 2.8vw, 30px);
+}
+
+.dashboard-intro p,
+.expense-form-heading p {
+  font-size: 14px;
+}
+
+.month-picker {
+  font-size: 14px;
+}
+
+.month-picker input,
+.theme-toggle-btn,
+.dashboard-clear-btn {
+  font-size: 14px;
+}
+
+.dashboard-card p {
+  font-size: 13px;
+}
+
+.dashboard-card h3 {
+  font-size: clamp(20px, 2vw, 24px);
+}
+
+.dashboard-card-latest p {
+  font-size: 13px;
+}
+
+.dashboard-card-latest h3 {
+  font-size: 17px;
+}
+
+.savings-vault-trigger {
+  font-size: 14px;
+}
+
+.expense-form-heading h2 {
+  font-size: 21px;
+}
+
+.type-btn {
+  font-size: 15px;
+}
+
+.field-box input,
+.field-box select,
+.toolbar-input,
+.toolbar-select {
+  font-size: 15px;
+}
+
+.submit-btn {
+  font-size: 16px;
+}
+
+.list-title {
+  font-size: 20px;
+}
+
+.expense-name {
+  font-size: 16px;
+}
+
+.expense-date,
+.savings-goal-card-header p {
+  font-size: 13px;
+}
+
+.expense-row-details {
+  font-size: 12px;
+}
+
+.expense-tag {
+  font-size: 11px;
+}
+
+.expense-amount {
+  font-size: 17px;
+}
+
+.expense-item-actions button {
+  font-size: 13px;
+}
+
+.empty-message,
+.footer-copyright,
+.portfolio-footer-label,
+.portfolio-footer-link {
+  font-size: 13px;
+}
+
+.savings-goal-amounts span,
+.savings-goal-remaining,
+.savings-goal-error,
+.savings-vault-error,
+.savings-vault-migration-note,
+.savings-vault-modal .travel-modal-header p,
+.savings-vault-goal-hint,
+.portfolio-access-form label {
+  font-size: 14px;
+}
+
+.savings-goal-action-form label,
+.savings-goal-delete-confirm label {
+  font-size: 13px;
+}
+
+.savings-goal-delete-confirm > p {
+  font-size: 13px;
+}
+
+.savings-goal-delete {
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .dashboard-card p {
+    font-size: 12px;
+  }
+
+  .dashboard-card h3 {
+    font-size: 20px;
+  }
+
+  .dashboard-card-latest h3 {
+    font-size: 15px;
+  }
+
+  .expense-name {
+    font-size: 15px;
+  }
+}
+
+.dashboard-intro > span,
+.expense-form-heading > div > span,
+.dashboard-card p,
+.expense-date,
+.expense-row-details,
+.expense-tag,
+.savings-goals-header p,
+.savings-goal-card-header p,
+.savings-goal-amounts span,
+.savings-goal-remaining,
+.savings-goal-history summary,
+.savings-goal-history li,
+.savings-goal-error,
+.savings-vault-error,
+.savings-vault-form label,
+.savings-vault-migration-note,
+.savings-vault-goal-hint,
+.savings-goal-action-form label,
+.savings-goal-delete-confirm label,
+.savings-goal-delete-confirm > p,
+.travel-modal-header p,
+.travel-modal-totals span,
+.travel-trip-expenses li span {
+  font-size: 13px;
+}
+
+.dashboard-card h3 {
+  font-size: clamp(20px, 2vw, 24px);
+}
+
+@media (max-width: 480px) {
+  .dashboard-card h3 {
+    font-size: 20px;
+  }
+}
+
 .portfolio-access-modal {
   width: min(440px, calc(100vw - 32px));
 }
@@ -2759,7 +2940,7 @@ body {
 
 .portfolio-access-form label {
   color: #475467;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 }
 
