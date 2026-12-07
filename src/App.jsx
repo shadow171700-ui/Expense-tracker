@@ -4,6 +4,11 @@ import Dashboard from "./Components/Dashboard";
 import ExpenseForm from "./Components/ExpenseForm";
 import ExpenseList from "./Components/ExpenseList";
 import useLocalStorage from "./Hooks/useLocalStorage";
+import {
+  APP_STORAGE_KEYS,
+  createAppBackup,
+  parseAppBackup,
+} from "./utils/appBackup";
 import { isNestedExpense } from "./utils/expenseHelpers";
 import portfolioAccessCode from "./portfolioAccessCode";
 
@@ -374,6 +379,70 @@ function App() {
     setSelectedMonth(getCurrentMonth());
   }
 
+  function downloadBackup() {
+    const backup = createAppBackup();
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    link.href = url;
+    link.download = `expense-tracker-backup-${timestamp}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function restoreBackup(file) {
+    const restoredStorage = parseAppBackup(await file.text());
+    if (
+      !window.confirm(
+        "Restoring this backup replaces all expense tracker data in this browser. Continue?",
+      )
+    ) {
+      return false;
+    }
+
+    const currentStorage = Object.fromEntries(
+      APP_STORAGE_KEYS.map((key) => [key, localStorage.getItem(key)]),
+    );
+    try {
+      for (const key of APP_STORAGE_KEYS) {
+        const value = restoredStorage[key];
+        if (value === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, value);
+        }
+      }
+    } catch (error) {
+      try {
+        for (const key of APP_STORAGE_KEYS) {
+          const value = currentStorage[key];
+          if (value === null) {
+            localStorage.removeItem(key);
+          } else {
+            localStorage.setItem(key, value);
+          }
+        }
+      } catch (rollbackError) {
+        throw new Error(
+          `Backup restore failed and the previous data could not be fully restored: ${rollbackError.message}`,
+          { cause: rollbackError },
+        );
+      }
+      throw new Error(
+        `Backup restore failed; previous data was restored: ${error.message}`,
+        { cause: error },
+      );
+    }
+
+    window.location.reload();
+    return true;
+  }
+
   return (
     <div className="app-shell">
       <div className="dashboard">
@@ -389,6 +458,8 @@ function App() {
           }
           onClearMonth={onClearMonth}
           onClearAll={onClearAll}
+          onDownloadBackup={downloadBackup}
+          onRestoreBackup={restoreBackup}
           openingBalances={getOpeningBalances(
             expense,
             goalBalanceIndex,

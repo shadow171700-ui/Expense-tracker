@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isNestedExpense } from "../utils/expenseHelpers";
 import SavingsVault from "./SavingsVault";
 
@@ -14,6 +14,8 @@ export default function Dashboard({
   onThemeChange,
   onClearMonth,
   onClearAll,
+  onDownloadBackup,
+  onRestoreBackup,
   openingBalances,
   savingsVault,
   setSavingsVault,
@@ -28,6 +30,8 @@ export default function Dashboard({
   const [challengeInput, setChallengeInput] = useState("");
   const [clearAllOpen, setClearAllOpen] = useState(false);
   const [clearAllInput, setClearAllInput] = useState("");
+  const [backupStatus, setBackupStatus] = useState("");
+  const backupFileInput = useRef(null);
 
   const monthlyExpenses = expense.filter(
     (item) =>
@@ -206,6 +210,27 @@ export default function Dashboard({
     setClearAllInput("");
   }
 
+  async function restoreBackupFile(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      const restored = await onRestoreBackup(file);
+      setBackupStatus(
+        restored
+          ? "Backup restored."
+          : "Backup restore cancelled.",
+      );
+    } catch (error) {
+      setBackupStatus(
+        error instanceof Error ? error.message : "The backup could not be restored.",
+      );
+    } finally {
+      input.value = "";
+    }
+  }
+
   const challengeSolved =
     clearChallenge && Number(challengeInput) === clearChallenge.answer;
 
@@ -241,6 +266,39 @@ export default function Dashboard({
             Clear
           </button>
         </div>
+      </div>
+
+      <div className="backup-tools">
+        <button
+          type="button"
+          className="backup-tool-btn"
+          onClick={onDownloadBackup}
+        >
+          Download backup
+        </button>
+        <button
+          type="button"
+          className="backup-tool-btn"
+          onClick={() => backupFileInput.current?.click()}
+        >
+          Restore backup
+        </button>
+        <input
+          ref={backupFileInput}
+          className="backup-file-input"
+          type="file"
+          accept="application/json,.json"
+          onChange={restoreBackupFile}
+          aria-label="Choose an expense tracker backup file"
+        />
+        <p className="backup-tools-note">
+          Backup contains your private financial data. Keep the file safe.
+        </p>
+        {backupStatus && (
+          <p className="backup-tools-status" role="status" aria-live="polite">
+            {backupStatus}
+          </p>
+        )}
       </div>
 
       <div className="dashboard-cards">

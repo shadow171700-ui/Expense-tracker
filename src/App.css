@@ -520,13 +520,23 @@ select:focus-visible {
   box-shadow: 0 0 0 3px rgba(104, 72, 214, 0.1);
 }
 
-.savings-vault-locked-goal > .savings-goal-add-btn {
+.savings-vault-locked-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.savings-vault-locked-actions > .savings-goal-add-btn {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  width: 100%;
+  width: auto;
+  min-width: 0;
   min-height: 62px;
+  flex: 1;
   padding: 8px 10px;
   border: 0;
   border-radius: 11px;
@@ -536,13 +546,50 @@ select:focus-visible {
   transition: background-color 160ms ease;
 }
 
-.savings-vault-locked-goal > .savings-goal-add-btn:hover {
+.savings-vault-locked-delete-btn {
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid #f0cdd0;
+  border-radius: 10px;
+  background: #fff7f7;
+  color: #b42332;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.savings-vault-delete-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff2f0;
+  color: #9c2f25;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.savings-vault-locked-actions > .savings-goal-add-btn:hover {
   background: #f8f6ff;
 }
 
-.savings-vault-locked-goal > .savings-goal-add-btn:focus-visible {
+.savings-vault-locked-actions > .savings-goal-add-btn:focus-visible {
   outline: 3px solid rgba(104, 72, 214, 0.3);
   outline-offset: 2px;
+}
+
+.savings-vault-locked-delete-form {
+  flex-basis: 100%;
+}
+
+@media (max-width: 480px) {
+  .savings-vault-locked-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .savings-vault-locked-delete-btn {
+    width: 100%;
+  }
 }
 
 .savings-vault-goal-index {
@@ -627,6 +674,76 @@ select:focus-visible {
 
 .savings-vault-form button {
   width: 100%;
+}
+
+.savings-vault-recovery-setup {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #e7e9f1;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.savings-vault-recovery-setup h3,
+.savings-vault-recovery-setup p {
+  margin: 0;
+}
+
+.savings-vault-recovery-setup h3 {
+  color: #273247;
+  font-size: 18px;
+}
+
+.savings-vault-recovery-setup > p {
+  color: #667085;
+  line-height: 1.5;
+}
+
+.savings-vault-recovery-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e7e9f1;
+  border-radius: 12px;
+  background: #f8f7ff;
+}
+
+.savings-vault-recovery-code span {
+  color: #475467;
+  font-weight: 700;
+}
+
+.savings-vault-recovery-code code {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+  color: #392586;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.savings-vault-recovery-code button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.savings-vault-recovery-setup > button {
+  width: 100%;
+}
+
+.savings-vault-forgot-code {
+  justify-self: start;
+  width: auto !important;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #563bb5;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .savings-vault-error {
@@ -738,6 +855,7 @@ select:focus-visible {
 }
 
 :root[data-theme="dark"] .savings-vault-form h3,
+:root[data-theme="dark"] .savings-vault-recovery-setup h3,
 :root[data-theme="dark"] .savings-vault-locked-goal {
   color: #f1f3f9;
 }
@@ -755,6 +873,26 @@ select:focus-visible {
 
 :root[data-theme="dark"] .savings-vault-migration-note {
   background: rgba(167, 139, 250, 0.14);
+  color: #d7caff;
+}
+
+:root[data-theme="dark"] .savings-vault-recovery-setup {
+  border-color: #373e52;
+  background: #272e40;
+}
+
+:root[data-theme="dark"] .savings-vault-recovery-setup > p,
+:root[data-theme="dark"] .savings-vault-recovery-code span {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .savings-vault-recovery-code {
+  border-color: #45405e;
+  background: #302b47;
+}
+
+:root[data-theme="dark"] .savings-vault-recovery-code code,
+:root[data-theme="dark"] .savings-vault-forgot-code {
   color: #d7caff;
 }
 
@@ -1936,12 +2074,23 @@ body {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
-:root[data-theme="dark"] .savings-vault-locked-goal > .savings-goal-add-btn {
+:root[data-theme="dark"] .savings-vault-locked-actions > .savings-goal-add-btn {
   color: #f1f3f9;
 }
 
-:root[data-theme="dark"] .savings-vault-locked-goal > .savings-goal-add-btn:hover {
+:root[data-theme="dark"] .savings-vault-locked-actions > .savings-goal-add-btn:hover {
   background: #30364a;
+}
+
+:root[data-theme="dark"] .savings-vault-locked-delete-btn {
+  border-color: #613d4a;
+  background: #342733;
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .savings-vault-delete-warning {
+  background: #3b2a32;
+  color: #fda4af;
 }
 
 :root[data-theme="dark"] .savings-vault-goal-index {
@@ -2979,4 +3128,67 @@ body {
   border-color: #454d62;
   background: #202536;
   color: #f1f3f9;
+}
+
+.backup-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 18px;
+}
+
+.backup-tool-btn {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #dfe3ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #475467;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.backup-tool-btn:hover {
+  border-color: #b7a8ef;
+  background: #f8f6ff;
+  color: #5136b5;
+}
+
+.backup-file-input {
+  display: none;
+}
+
+.backup-tools-note,
+.backup-tools-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: #7b8495;
+  font-size: 12px;
+}
+
+.backup-tools-status {
+  color: #5136b5;
+}
+
+:root[data-theme="dark"] .backup-tool-btn {
+  border-color: #454d62;
+  background: #252c3e;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .backup-tool-btn:hover {
+  border-color: #a78bfa;
+  background: #34304c;
+  color: #e3dcff;
+}
+
+:root[data-theme="dark"] .backup-tools-note {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .backup-tools-status {
+  color: #d7caff;
 }
