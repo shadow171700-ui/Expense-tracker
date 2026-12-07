@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { isNestedExpense } from "../utils/expenseHelpers";
+import { isGoalTransfer, isNestedExpense } from "../utils/expenseHelpers";
 import SavingsVault from "./SavingsVault";
 
 function hasAmount(value) {
@@ -24,6 +24,7 @@ export default function Dashboard({
   onLegacyGoalsMigrated,
   goalBalanceIndex,
   onAddGoalMovement,
+  onRemoveGoalMovements,
   vaultResetVersion,
 }) {
   const [clearChallenge, setClearChallenge] = useState(null);
@@ -41,7 +42,7 @@ export default function Dashboard({
 
   const transactionIncome = monthlyExpenses.reduce(
     (sum, item) =>
-      item.type === "income"
+      item.type === "income" && !isGoalTransfer(item)
         ? sum + Number(item.amount || 0)
         : sum,
     0,
@@ -53,7 +54,7 @@ export default function Dashboard({
 
   const totalExpense = monthlyExpenses.reduce(
     (sum, item) =>
-      item.type !== "income"
+      item.type !== "income" && !isGoalTransfer(item)
         ? sum + Number(item.amount || 0)
         : sum,
     0,
@@ -73,47 +74,58 @@ export default function Dashboard({
 
   const totalSaving = monthlyExpenses.reduce((sum, item) => {
     const isSaving =
-      item.type !== "income" &&
-      (item.category === "Saving" ||
-        String(item.description || "")
-          .trim()
-          .toLowerCase() === "saving");
+      (isGoalTransfer(item) && item.type !== "income") ||
+      (!isGoalTransfer(item) &&
+        item.type !== "income" &&
+        (item.category === "Saving" ||
+          String(item.description || "")
+            .trim()
+            .toLowerCase() === "saving"));
 
     return isSaving ? sum + Number(item.amount || 0) : sum;
   }, 0);
 
-  const latestExpense =
+  const transactionOrder = new Map(
+    expense.map((item, index) => [item.id, index]),
+  );
+  const latestTransaction =
     [...expense]
-      .reverse()
       .filter(
         (item) =>
           !isNestedExpense(item) &&
           String(item.date || "").slice(0, 7) === selectedMonth,
       )
-      .find((item) => item.type !== "income") || null;
-  const latestIncome =
-    [...expense]
-      .reverse()
-      .filter(
-        (item) =>
-          !isNestedExpense(item) &&
-          String(item.date || "").slice(0, 7) === selectedMonth,
-      )
-      .find((item) => item.type === "income") || null;
+      .sort((a, b) => {
+        const dateDifference =
+          new Date(b.date || "").getTime() -
+          new Date(a.date || "").getTime();
+        return dateDifference || transactionOrder.get(b.id) - transactionOrder.get(a.id);
+      })[0] || null;
 
   const bankBalance = monthlyExpenses.reduce((balance, item) => {
-    if ((item.paymentMethod || "Cash") !== "Bank") return balance;
+    if (
+      isGoalTransfer(item) ||
+      (item.paymentMethod || "Cash") !== "Bank"
+    ) {
+      return balance;
+    }
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
   }, openingBank) + goalBalanceChanges.bank;
 
   const cashBalance = monthlyExpenses.reduce((balance, item) => {
-    if ((item.paymentMethod || "Cash") !== "Cash") return balance;
+    if (
+      isGoalTransfer(item) ||
+      (item.paymentMethod || "Cash") !== "Cash"
+    ) {
+      return balance;
+    }
     return balance + (item.type === "income" ? 1 : -1) * Number(item.amount || 0);
   }, openingCash) + goalBalanceChanges.cash;
 
   function getAvailableBalancesForDate(date) {
     const expensesUntilDate = monthlyExpenses.filter(
-      (item) => String(item.date || "") <= date,
+      (item) =>
+        !isGoalTransfer(item) && String(item.date || "") <= date,
     );
     const goalMovementsUntilDate = Object.entries(
       goalBalanceIndex.dailyDeltas,
@@ -154,7 +166,7 @@ export default function Dashboard({
   };
 
   const categoryTotals = monthlyExpenses.reduce((acc, item) => {
-    if (item.type === "income") return acc;
+    if (item.type === "income" || isGoalTransfer(item)) return acc;
 
     const category = item.category || "Other";
     acc[category] = (acc[category] || 0) + Number(item.amount || 0);
@@ -162,18 +174,22 @@ export default function Dashboard({
   }, {});
 
   const chartData = Object.entries(categoryTotals);
-  const chartTotal = chartData.reduce((sum, [, value]) => sum + value, 0) || 1;
+  const chartTotal = chartData.reduce((sum, [, value]) => sum + value, 0);
+  const chartScale = chartTotal || 1;
 
   let currentPosition = 0;
-  const pieChartGradient = chartData
-    .map(([category, value]) => {
-      const start = currentPosition;
-      const end = currentPosition + (value / chartTotal) * 100;
-      currentPosition = end;
-      const color = categoryColors[category] || "#94a3b8";
-      return `${color} ${start}% ${end}%`;
-    })
-    .join(", ");
+  const pieChartGradient =
+    chartTotal > 0
+      ? chartData
+          .map(([category, value]) => {
+            const start = currentPosition;
+            const end = currentPosition + (value / chartScale) * 100;
+            currentPosition = end;
+            const color = categoryColors[category] || "#94a3b8";
+            return `${color} ${start}% ${end}%`;
+          })
+          .join(", ")
+      : "#e2e8f0 0 100%";
 
   function openClearChallenge() {
     const firstNumber = Math.floor(Math.random() * 8) + 2;
@@ -268,21 +284,37 @@ export default function Dashboard({
         </div>
       </div>
 
-      <div className="backup-tools">
-        <button
-          type="button"
-          className="backup-tool-btn"
-          onClick={onDownloadBackup}
-        >
-          Download backup
-        </button>
-        <button
-          type="button"
-          className="backup-tool-btn"
-          onClick={() => backupFileInput.current?.click()}
-        >
-          Restore backup
-        </button>
+      <section className="backup-tools" aria-label="Data backup">
+        <div className="backup-tools-heading">
+          <span className="backup-tools-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3v11m0 0 4-4m-4 4-4-4" />
+              <path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+            </svg>
+          </span>
+          <div>
+            <h2>Back up your data</h2>
+            <p>Keep a copy or restore a saved backup.</p>
+          </div>
+        </div>
+        <div className="backup-tools-actions">
+          <button
+            type="button"
+            className="backup-tool-btn"
+            onClick={onDownloadBackup}
+          >
+            <span aria-hidden="true">↓</span>
+            Download backup
+          </button>
+          <button
+            type="button"
+            className="backup-tool-btn backup-tool-btn-secondary"
+            onClick={() => backupFileInput.current?.click()}
+          >
+            <span aria-hidden="true">↻</span>
+            Restore backup
+          </button>
+        </div>
         <input
           ref={backupFileInput}
           className="backup-file-input"
@@ -299,7 +331,7 @@ export default function Dashboard({
             {backupStatus}
           </p>
         )}
-      </div>
+      </section>
 
       <div className="dashboard-cards">
         {hasAmount(totalIncome) && (
@@ -344,13 +376,14 @@ export default function Dashboard({
           </div>
         )}
 
-        {(latestExpense || latestIncome) && (
+        {latestTransaction && (
           <div className="dashboard-card dashboard-card-latest">
             <p>Latest Transaction</p>
             <h3>
-              {latestExpense
-                ? `${latestExpense.description} - ₹${Number(latestExpense.amount || 0).toFixed(2)} (${latestExpense.date || "No date"})`
-                : `${latestIncome.description} - ₹${Number(latestIncome.amount || 0).toFixed(2)} (${latestIncome.date || "No date"})`}
+              {latestTransaction.description}{" "}
+              {latestTransaction.type === "income" ? "+" : "-"} ₹
+              {Number(latestTransaction.amount || 0).toFixed(2)} (
+              {latestTransaction.date || "No date"})
             </h3>
           </div>
         )}
@@ -366,32 +399,61 @@ export default function Dashboard({
         selectedMonth={selectedMonth}
         getAvailableBalancesForDate={getAvailableBalancesForDate}
         onAddMovement={onAddGoalMovement}
+        onRemoveGoalMovements={onRemoveGoalMovements}
       />
 
       {chartData.length > 0 && (
-        <div className="dashboard-chart">
-          <div
-            className="chart-circle"
-            style={{
-              background: `conic-gradient(${pieChartGradient || "#e2e8f0 0 100%"})`,
-            }}
-          />
-
-          <div>
-            {chartData.map(([category, value]) => (
-              <div key={category} className="chart-legend-item">
-                <span
-                  className="chart-legend-dot"
-                  style={{ background: categoryColors[category] || "#94a3b8" }}
-                />
-                <span>{category}</span>
-                <strong style={{ marginLeft: "auto" }}>
-                  ₹{value.toFixed(2)}
-                </strong>
-              </div>
-            ))}
+        <section
+          className="dashboard-chart"
+          aria-label="Spending breakdown by category"
+        >
+          <div className="chart-heading">
+            <div>
+              <span className="chart-eyebrow">MONTHLY ANALYTICS</span>
+              <h2>Spending by category</h2>
+            </div>
+            <span className="chart-category-count">
+              {chartData.length} {chartData.length === 1 ? "category" : "categories"}
+            </span>
           </div>
-        </div>
+
+          <div className="chart-content">
+            <div className="chart-donut">
+              <div
+                className="chart-circle"
+                style={{
+                  background: `conic-gradient(${pieChartGradient || "#e2e8f0 0 100%"})`,
+                }}
+              />
+              <div className="chart-circle-center">
+                <span>Total spent</span>
+                <strong>₹{(chartTotal || 0).toFixed(2)}</strong>
+              </div>
+            </div>
+
+            <div className="chart-legend">
+              {chartData.map(([category, value]) => {
+                const share =
+                  chartTotal > 0 ? (value / chartTotal) * 100 : 0;
+                return (
+                  <div key={category} className="chart-legend-item">
+                    <span
+                      className="chart-legend-dot"
+                      style={{
+                        background: categoryColors[category] || "#94a3b8",
+                      }}
+                    />
+                    <span>{category}</span>
+                    <span className="chart-legend-share">
+                      {share.toFixed(0)}%
+                    </span>
+                    <strong>₹{value.toFixed(2)}</strong>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
 
       {clearChallenge && (

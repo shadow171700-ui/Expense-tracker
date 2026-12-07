@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isNestedExpense } from "../utils/expenseHelpers";
+import { isGoalTransfer, isNestedExpense } from "../utils/expenseHelpers";
 
 function getLocalDate() {
   const date = new Date();
@@ -48,9 +48,12 @@ function ExpenseList({
       return matchesSearch && matchesCategory && matchesMonth;
     });
 
+    const expenseOrder = new Map(expenses.map((item, index) => [item.id, index]));
     return result.sort((a, b) => {
       if (sortBy === "date") {
-        return new Date(b.date) - new Date(a.date);
+        const dateDifference =
+          new Date(b.date || "").getTime() - new Date(a.date || "").getTime();
+        return dateDifference || expenseOrder.get(b.id) - expenseOrder.get(a.id);
       }
       return Number(b.amount) - Number(a.amount);
     });
@@ -173,6 +176,7 @@ function ExpenseList({
           {filteredExpenses.map((item) => {
             const categoryClass = (item.category || "Other").toLowerCase();
             const isIncome = item.type === "income";
+            const isGoalEntry = isGoalTransfer(item);
             const paymentMethod = item.paymentMethod || "Cash";
             const nestedAmounts = expenses
               .filter(
@@ -214,7 +218,7 @@ function ExpenseList({
                   </div>
                 </div>
 
-                {isIncome ? (
+                {isIncome || isGoalEntry ? (
                   <span className={`expense-tag ${categoryClass}`}>{categoryLabel}</span>
                 ) : (
                   <button
@@ -232,10 +236,19 @@ function ExpenseList({
                   {amountText}
                 </div>
 
-                <div className="expense-item-actions">
-                  <button className="edit-btn" onClick={() => edit(item)}>Edit</button>
-                  <button className="delete-btn" onClick={() => onDelete(item.id)}>Delete</button>
-                </div>
+                {isGoalEntry ? (
+                  <span
+                    className="expense-entry-source"
+                    title="Manage this movement in Savings Goals"
+                  >
+                    From savings goals
+                  </span>
+                ) : (
+                  <div className="expense-item-actions">
+                    <button className="edit-btn" onClick={() => edit(item)}>Edit</button>
+                    <button className="delete-btn" onClick={() => onDelete(item.id)}>Delete</button>
+                  </div>
+                )}
               </li>
             );
           })}

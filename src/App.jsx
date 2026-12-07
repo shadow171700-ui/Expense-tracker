@@ -9,7 +9,7 @@ import {
   createAppBackup,
   parseAppBackup,
 } from "./utils/appBackup";
-import { isNestedExpense } from "./utils/expenseHelpers";
+import { isGoalTransfer, isNestedExpense } from "./utils/expenseHelpers";
 import portfolioAccessCode from "./portfolioAccessCode";
 
 const PORTFOLIO_URL =
@@ -75,6 +75,7 @@ function getMonthDelta(expenses, goalBalanceIndex, month) {
     (delta, item) => {
       if (
         isNestedExpense(item) ||
+        isGoalTransfer(item) ||
         String(item.date || "").slice(0, 7) !== month
       ) {
         return delta;
@@ -251,12 +252,67 @@ function App() {
     if (!/^\d{4}-\d{2}$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new Error("A valid goal movement date is required.");
     }
+    if (movement.type !== "deposit" && movement.type !== "withdraw") {
+      throw new Error("A valid goal movement type is required.");
+    }
+    if (
+      typeof movement.id !== "string" ||
+      !movement.id ||
+      typeof movement.goalId !== "string" ||
+      !movement.goalId
+    ) {
+      throw new Error("Goal movement identifiers are missing.");
+    }
+
+    const amount = Number(movement.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("A valid goal movement amount is required.");
+    }
 
     const account =
       (movement.paymentMethod || "Cash") === "Bank" ? "bank" : "cash";
-    const direction = movement.type === "deposit" ? -1 : 1;
-    const delta = direction * Number(movement.amount || 0);
+    const isDeposit = movement.type === "deposit";
+    const direction = isDeposit ? -1 : 1;
+    const delta = direction * amount;
+    const goalLedgerEntry = {
+      id: `goal-${movement.id}`,
+      goalMovementId: movement.id,
+      goalId: movement.goalId,
+      description: isDeposit
+        ? "Savings moved to goal"
+        : "Savings returned from goal",
+      category: "Goal",
+      amount,
+      date,
+      type: isDeposit ? "expense" : "income",
+      paymentMethod: movement.paymentMethod || "Cash",
+    };
+
+    setExpense((currentExpenses) => {
+      if (
+        currentExpenses.some(
+          (item) => item.goalMovementId === movement.id,
+        )
+      ) {
+        return currentExpenses.map((item) =>
+          item.goalMovementId === movement.id
+            ? goalLedgerEntry
+            : item,
+        );
+      }
+
+      return [...currentExpenses, goalLedgerEntry];
+    });
+
     setGoalBalanceIndex((currentIndex) => {
+      if (
+        currentIndex.movementIds.some(
+          (existingMovement) => existingMovement.id === movement.id,
+        )
+      ) {
+        return currentIndex;
+      }
+
       const previousMonthly = currentIndex.monthlyDeltas[month] || {
         cash: 0,
         bank: 0,
@@ -284,6 +340,14 @@ function App() {
         },
       };
     });
+  }
+
+  function onRemoveGoalMovements(goalId) {
+    setExpense((currentExpenses) =>
+      currentExpenses.filter(
+        (item) => !isGoalTransfer(item) || item.goalId !== goalId,
+      ),
+    );
   }
 
   function onLegacyGoalsMigrated() {
@@ -336,7 +400,11 @@ function App() {
     setExpense((currentExpenses) => {
       const monthEntryIds = new Set(
         currentExpenses
-          .filter((item) => String(item.date || "").slice(0, 7) === month)
+          .filter(
+            (item) =>
+              !isGoalTransfer(item) &&
+              String(item.date || "").slice(0, 7) === month,
+          )
           .map((item) => item.id),
       );
 
@@ -473,6 +541,7 @@ function App() {
           legacyGoalMovements={legacyGoalMovements}
           onLegacyGoalsMigrated={onLegacyGoalsMigrated}
           onAddGoalMovement={onAddGoalMovement}
+          onRemoveGoalMovements={onRemoveGoalMovements}
           vaultResetVersion={vaultResetVersion}
         />
       </div>
@@ -513,10 +582,7 @@ function App() {
       </footer>
 
       {isPortfolioAccessOpen && (
-        <div
-          className="travel-modal-backdrop"
-          onClick={closePortfolioAccess}
-        >
+        <div className="travel-modal-backdrop" onClick={closePortfolioAccess}>
           <section
             className="travel-modal portfolio-access-modal"
             role="dialog"
@@ -551,9 +617,7 @@ function App() {
                 id="portfolio-access-code"
                 type="password"
                 value={portfolioCodeInput}
-                onChange={(event) =>
-                  setPortfolioCodeInput(event.target.value)
-                }
+                onChange={(event) => setPortfolioCodeInput(event.target.value)}
                 autoComplete="off"
                 autoFocus
                 required

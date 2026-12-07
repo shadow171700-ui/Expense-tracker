@@ -22,6 +22,7 @@ export default function SavingsVault({
   selectedMonth,
   getAvailableBalancesForDate,
   onAddMovement,
+  onRemoveGoalMovements,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [unlockedGoals, setUnlockedGoals] = useState({});
@@ -112,6 +113,18 @@ export default function SavingsVault({
   function lockVault() {
     setIsOpen(false);
     clearFormState();
+  }
+
+  function registerGoalMovements(movements) {
+    movements.forEach((movement) => onAddMovement(movement));
+  }
+
+  function registerMigratedGoalMovements(data) {
+    data.goals.forEach((goal) => {
+      registerGoalMovements(
+        data.movements.filter((movement) => movement.goalId === goal.id),
+      );
+    });
   }
 
   async function unlockLegacyVault(event) {
@@ -291,6 +304,7 @@ export default function SavingsVault({
         return;
       }
 
+      registerGoalMovements(opened.data.movements);
       setUnlockedGoals((current) => ({
         ...current,
         [record.id]: {
@@ -317,6 +331,21 @@ export default function SavingsVault({
 
   function confirmPendingRecovery() {
     if (!pendingRecovery) return;
+
+    try {
+      if (pendingRecovery.type === "migration" && migrationData) {
+        registerMigratedGoalMovements(migrationData);
+      } else if (pendingRecovery.type === "upgrade") {
+        registerGoalMovements(pendingRecovery.data.movements);
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Goal transactions could not be added to Recent Expenses.",
+      );
+      return;
+    }
 
     onVaultRecordChange({ version: 2, goals: pendingRecovery.records });
     if (pendingRecovery.type === "create") {
@@ -446,6 +475,7 @@ export default function SavingsVault({
           ? { ...storedGoal, encrypted }
           : storedGoal,
       );
+      registerGoalMovements(recoveryOpened.data.movements);
       onVaultRecordChange({ version: 2, goals: nextRecords });
       setUnlockedGoals((current) => ({
         ...current,
@@ -517,6 +547,7 @@ export default function SavingsVault({
       (storedGoal) => storedGoal.id !== record.id,
     );
     onVaultRecordChange({ version: 2, goals: nextRecords });
+    onRemoveGoalMovements(record.id);
     setShowCreateForm(nextRecords.length === 0);
     cancelLockedGoalDelete();
   }
@@ -554,6 +585,7 @@ export default function SavingsVault({
       onVaultRecordChange({ version: 2, goals: nextRecords });
 
       if (nextData.goals.length === 0) {
+        onRemoveGoalMovements(goalId);
         setShowCreateForm(nextRecords.length === 0);
         setUnlockedGoals((current) => {
           const next = { ...current };
@@ -598,7 +630,20 @@ export default function SavingsVault({
         onClick={openVault}
         aria-haspopup="dialog"
       >
-        GOAL
+        <span className="savings-vault-trigger-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="4.5" />
+            <circle cx="12" cy="12" r="1" />
+          </svg>
+        </span>
+        <span className="savings-vault-trigger-copy">
+          <strong>Savings goals</strong>
+          <small>Plan and grow your savings</small>
+        </span>
+        <span className="savings-vault-trigger-arrow" aria-hidden="true">
+          &rarr;
+        </span>
       </button>
 
       {isOpen && (
