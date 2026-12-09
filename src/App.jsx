@@ -3,6 +3,7 @@ import "./App.css";
 import Dashboard from "./Components/Dashboard";
 import ExpenseForm from "./Components/ExpenseForm";
 import ExpenseList from "./Components/ExpenseList";
+import GlobalCalculator from "./Components/GlobalCalculator";
 import useLocalStorage from "./Hooks/useLocalStorage";
 import {
   APP_STORAGE_KEYS,
@@ -580,6 +581,8 @@ function App() {
           Portfolio
         </a>
       </footer>
+
+      <GlobalCalculator />
 
       {isPortfolioAccessOpen && (
         <div className="travel-modal-backdrop" onClick={closePortfolioAccess}>

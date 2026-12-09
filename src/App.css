@@ -3609,3 +3609,318 @@ body {
     display: none;
   }
 }
+
+.global-calculator-launcher {
+  position: fixed;
+  z-index: 900;
+  right: 24px;
+  bottom: 24px;
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 17px;
+  border: 1px solid #6848d6;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7355d8 0%, #5b3fc1 100%);
+  box-shadow: 0 8px 22px rgba(65, 43, 145, 0.3);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.global-calculator-launcher > svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.global-calculator-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(65, 43, 145, 0.38);
+}
+
+.global-calculator-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 20px;
+  background: rgba(15, 20, 35, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.global-calculator {
+  width: min(390px, 100%);
+  max-height: min(760px, calc(100dvh - 40px));
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid #e3e1ed;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 20, 35, 0.28);
+  color: #273247;
+}
+
+.global-calculator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.global-calculator-header span {
+  color: #7457ce;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.global-calculator-header h2 {
+  margin: 4px 0 0;
+  color: #202b42;
+  font-size: 22px;
+}
+
+.global-calculator-header > button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e5e3ed;
+  border-radius: 11px;
+  background: #f8f7fb;
+  color: #596174;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.global-calculator-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 15px;
+  padding: 4px;
+  border-radius: 11px;
+  background: #f3f1f8;
+}
+
+.global-calculator-tabs button {
+  min-height: 36px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #697386;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.global-calculator-tabs button.active {
+  background: #fff;
+  color: #563bb5;
+  box-shadow: 0 1px 5px rgba(31, 41, 69, 0.1);
+}
+
+.global-calculator-body {
+  display: grid;
+  gap: 9px;
+}
+
+.global-calculator-body label {
+  margin-top: 3px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.global-calculator-expression,
+.global-calculator-field {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #e1e5ef;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #273247;
+  font: inherit;
+  font-size: 16px;
+}
+
+.global-calculator-expression {
+  text-align: right;
+}
+
+.global-calculator-expression:focus,
+.global-calculator-field:focus {
+  border-color: #8b72e5;
+  box-shadow: 0 0 0 3px rgba(139, 114, 229, 0.13);
+}
+
+.global-calculator-keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.global-calculator-keypad button {
+  min-height: 48px;
+  border: 1px solid #e7e5ef;
+  border-radius: 11px;
+  background: #fbfaff;
+  color: #30384a;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.global-calculator-keypad button:hover {
+  border-color: #b7a8ef;
+  background: #f4f0ff;
+}
+
+.global-calculator-keypad button.operator {
+  background: #f1edfc;
+  color: #6045bd;
+}
+
+.global-calculator-action,
+.global-calculator-actions button {
+  min-height: 43px;
+  padding: 9px 12px;
+  border: 1px solid #6848d6;
+  border-radius: 10px;
+  background: #6848d6;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.global-calculator-action {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.global-calculator-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.global-calculator-result {
+  display: flex;
+  min-height: 66px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 15px;
+  padding: 12px 14px;
+  border: 1px solid #e7e2f5;
+  border-radius: 12px;
+  background: #f8f6ff;
+}
+
+.global-calculator-result span {
+  color: #737b8c;
+  font-size: 11px;
+}
+
+.global-calculator-result strong {
+  color: #5136b5;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.global-calculator-result p {
+  margin: 0;
+  color: #c43232;
+  font-size: 12px;
+}
+
+:root[data-theme="dark"] .global-calculator {
+  border-color: #41485b;
+  background: #232a3b;
+  color: #d7dce8;
+}
+
+:root[data-theme="dark"] .global-calculator-header h2 {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .global-calculator-header span {
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .global-calculator-header > button,
+:root[data-theme="dark"] .global-calculator-keypad button {
+  border-color: #454d62;
+  background: #2b3144;
+  color: #e2e5ef;
+}
+
+:root[data-theme="dark"] .global-calculator-tabs {
+  background: #1d2332;
+}
+
+:root[data-theme="dark"] .global-calculator-tabs button {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .global-calculator-tabs button.active {
+  background: #343b50;
+  color: #e3dcff;
+}
+
+:root[data-theme="dark"] .global-calculator-body label {
+  color: #d7dce8;
+}
+
+:root[data-theme="dark"] .global-calculator-expression,
+:root[data-theme="dark"] .global-calculator-field {
+  border-color: #454d62;
+  background: #202536;
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .global-calculator-keypad button.operator {
+  background: #302b47;
+  color: #d7caff;
+}
+
+:root[data-theme="dark"] .global-calculator-result {
+  border-color: #45405e;
+  background: #302b47;
+}
+
+:root[data-theme="dark"] .global-calculator-result span {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .global-calculator-result strong {
+  color: #d7caff;
+}
+
+@media (max-width: 480px) {
+  .global-calculator-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .global-calculator {
+    padding: 16px;
+  }
+}
