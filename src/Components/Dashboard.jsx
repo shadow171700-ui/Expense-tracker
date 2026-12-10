@@ -196,7 +196,6 @@ export default function Dashboard({
         category.toLowerCase(),
         {
           chart: `hsl(${hue} 68% 58%)`,
-          label: `hsl(${hue} 62% 38%)`,
         },
       ];
     }),
@@ -219,7 +218,7 @@ export default function Dashboard({
   const chartData = [...categoryTotals.values()].map(({ category, value }) => [
     category,
     value,
-  ]);
+  ]).sort(([, firstValue], [, secondValue]) => secondValue - firstValue);
   const chartTotal = chartData.reduce((sum, [, value]) => sum + value, 0);
   const chartScale = chartTotal || 1;
 
@@ -231,8 +230,7 @@ export default function Dashboard({
             const start = currentPosition;
             const end = currentPosition + (value / chartScale) * 100;
             currentPosition = end;
-            const color = categoryColors[category.toLowerCase()].chart;
-            return `${color} ${start}% ${end}%`;
+            return `${categoryColors[category.toLowerCase()].chart} ${start}% ${end}%`;
           })
           .join(", ")
       : "#e2e8f0 0 100%";
@@ -476,37 +474,54 @@ export default function Dashboard({
               <div
                 className="chart-circle"
                 style={{
-                  background: `conic-gradient(${pieChartGradient || "#e2e8f0 0 100%"})`,
+                  background: `conic-gradient(${pieChartGradient})`,
                 }}
               />
               <div className="chart-circle-center">
                 <span>Total spent</span>
-                <strong>₹{(chartTotal || 0).toFixed(2)}</strong>
+                <strong>₹{chartTotal.toFixed(2)}</strong>
+                <small>This month</small>
               </div>
             </div>
 
-            <div className="chart-legend">
-              {chartData.map(([category, value]) => {
-                const share =
-                  chartTotal > 0 ? (value / chartTotal) * 100 : 0;
+            <div className="chart-category-list">
+              {chartData.map(([category, value], index) => {
+                const share = chartTotal > 0 ? (value / chartTotal) * 100 : 0;
                 const color = categoryColors[category.toLowerCase()];
                 return (
-                  <div key={category} className="chart-legend-item">
-                    <span
-                      className="chart-legend-dot"
-                      style={{ background: color.chart }}
-                    />
-                    <span
-                      className="chart-legend-name"
-                      style={{ color: color.label }}
+                  <article key={category} className="chart-category-card">
+                    <div className="chart-category-heading">
+                      <span
+                        className="chart-category-marker"
+                        style={{ background: color.chart }}
+                        aria-hidden="true"
+                      />
+                      <span className="chart-category-name">{category}</span>
+                      <span className="chart-category-rank">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="chart-category-values">
+                      <strong>₹{value.toFixed(2)}</strong>
+                      <span>{share.toFixed(1)}%</span>
+                    </div>
+                    <div
+                      className="chart-category-track"
+                      role="progressbar"
+                      aria-label={`${category} share of spending`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Number(share.toFixed(1))}
                     >
-                      {category}
-                    </span>
-                    <span className="chart-legend-share">
-                      {share.toFixed(0)}%
-                    </span>
-                    <strong>₹{value.toFixed(2)}</strong>
-                  </div>
+                      <span
+                        className="chart-category-fill"
+                        style={{
+                          width: `${share}%`,
+                          background: color.chart,
+                        }}
+                      />
+                    </div>
+                  </article>
                 );
               })}
             </div>
