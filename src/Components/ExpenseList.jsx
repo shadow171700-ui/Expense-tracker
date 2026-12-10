@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
-import { isGoalTransfer, isNestedExpense } from "../utils/expenseHelpers";
+import {
+  isGoalTransfer,
+  isNestedExpense,
+  isSavingWithdrawal,
+} from "../utils/expenseHelpers";
 
 function getLocalDate() {
   const date = new Date();
@@ -177,6 +181,7 @@ function ExpenseList({
             const categoryClass = (item.category || "Other").toLowerCase();
             const isIncome = item.type === "income";
             const isGoalEntry = isGoalTransfer(item);
+            const isWithdrawal = isSavingWithdrawal(item);
             const paymentMethod = item.paymentMethod || "Cash";
             const nestedAmounts = expenses
               .filter(
@@ -243,6 +248,18 @@ function ExpenseList({
                   >
                     From savings goals
                   </span>
+                ) : isWithdrawal ? (
+                  <div className="expense-item-actions">
+                    <span className="expense-entry-source">Savings withdrawal</span>
+                    <button
+                      type="button"
+                      className="delete-btn"
+                      onClick={() => onDelete(item.id)}
+                      aria-label="Undo savings withdrawal"
+                    >
+                      Undo
+                    </button>
+                  </div>
                 ) : (
                   <div className="expense-item-actions">
                     <button className="edit-btn" onClick={() => edit(item)}>Edit</button>

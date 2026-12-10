@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
-import { isGoalTransfer, isNestedExpense } from "../utils/expenseHelpers";
+import {
+  getSavingsBalances,
+  isGoalTransfer,
+  isNestedExpense,
+  isSavingWithdrawal,
+} from "../utils/expenseHelpers";
 import SavingsVault from "./SavingsVault";
+import SavingsWithdrawal from "./SavingsWithdrawal";
 
 function hasAmount(value) {
   return Number.isFinite(value) && value !== 0;
@@ -25,6 +31,7 @@ export default function Dashboard({
   goalBalanceIndex,
   onAddGoalMovement,
   onRemoveGoalMovements,
+  onWithdrawSavings,
   vaultResetVersion,
 }) {
   const [clearChallenge, setClearChallenge] = useState(null);
@@ -42,7 +49,9 @@ export default function Dashboard({
 
   const transactionIncome = monthlyExpenses.reduce(
     (sum, item) =>
-      item.type === "income" && !isGoalTransfer(item)
+      item.type === "income" &&
+      !isGoalTransfer(item) &&
+      !isSavingWithdrawal(item)
         ? sum + Number(item.amount || 0)
         : sum,
     0,
@@ -70,20 +79,24 @@ export default function Dashboard({
     bank: Number(monthlyGoalBalance.bank || 0),
   };
 
-  const balance = totalIncome - totalExpense + goalBalanceChanges.total;
-
-  const totalSaving = monthlyExpenses.reduce((sum, item) => {
-    const isSaving =
-      (isGoalTransfer(item) && item.type !== "income") ||
-      (!isGoalTransfer(item) &&
-        item.type !== "income" &&
-        (item.category === "Saving" ||
-          String(item.description || "")
-            .trim()
-            .toLowerCase() === "saving"));
-
-    return isSaving ? sum + Number(item.amount || 0) : sum;
-  }, 0);
+  const savingWithdrawals = monthlyExpenses.reduce(
+    (sum, item) =>
+      isSavingWithdrawal(item) ? sum + Number(item.amount || 0) : sum,
+    0,
+  );
+  const balance =
+    totalIncome - totalExpense + goalBalanceChanges.total + savingWithdrawals;
+  const savingsBalances = getSavingsBalances(
+    expense,
+    `${selectedMonth}-${String(
+      new Date(
+        Number(selectedMonth.slice(0, 4)),
+        Number(selectedMonth.slice(5, 7)),
+        0,
+      ).getDate(),
+    ).padStart(2, "0")}`,
+  );
+  const totalSaving = savingsBalances.cash + savingsBalances.bank;
 
   const transactionOrder = new Map(
     expense.map((item, index) => [item.id, index]),
@@ -157,13 +170,30 @@ export default function Dashboard({
     );
   }
 
-  const categoryColors = {
-    Food: "#4f46e5",
-    Bills: "#22c55e",
-    Travel: "#f59e0b",
-    Shopping: "#ec4899",
-    Other: "#06b6d4",
-  };
+  const allExpenseCategories = [
+    ...new Set(
+      expense
+        .filter(
+          (item) =>
+            item.type !== "income" &&
+            !isGoalTransfer(item) &&
+            !isNestedExpense(item),
+        )
+        .map((item) => item.category || "Other"),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const categoryColors = Object.fromEntries(
+    allExpenseCategories.map((category, index) => {
+      const hue = Math.round((260 + index * 137.508) % 360);
+      return [
+        category,
+        {
+          chart: `hsl(${hue} 68% 58%)`,
+          label: `hsl(${hue} 62% 38%)`,
+        },
+      ];
+    }),
+  );
 
   const categoryTotals = monthlyExpenses.reduce((acc, item) => {
     if (item.type === "income" || isGoalTransfer(item)) return acc;
@@ -185,7 +215,7 @@ export default function Dashboard({
             const start = currentPosition;
             const end = currentPosition + (value / chartScale) * 100;
             currentPosition = end;
-            const color = categoryColors[category] || "#94a3b8";
+            const color = categoryColors[category].chart;
             return `${color} ${start}% ${end}%`;
           })
           .join(", ")
@@ -355,9 +385,9 @@ export default function Dashboard({
           </div>
         )}
 
-        {hasAmount(totalSaving) && (
+        {totalSaving > 0 && (
           <div className="dashboard-card">
-            <p>Savings</p>
+            <p>Savings available</p>
             <h3>₹{totalSaving.toFixed(2)}</h3>
           </div>
         )}
@@ -389,18 +419,26 @@ export default function Dashboard({
         )}
       </div>
 
-      <SavingsVault
-        key={vaultResetVersion}
-        vaultRecord={savingsVault}
-        onVaultRecordChange={setSavingsVault}
-        legacyGoals={legacySavingsGoals}
-        legacyMovements={legacyGoalMovements}
-        onLegacyMigrated={onLegacyGoalsMigrated}
-        selectedMonth={selectedMonth}
-        getAvailableBalancesForDate={getAvailableBalancesForDate}
-        onAddMovement={onAddGoalMovement}
-        onRemoveGoalMovements={onRemoveGoalMovements}
-      />
+      <div className="dashboard-quick-actions">
+        <SavingsWithdrawal
+          expenses={expense}
+          selectedMonth={selectedMonth}
+          availableSavings={totalSaving}
+          onWithdraw={onWithdrawSavings}
+        />
+        <SavingsVault
+          key={vaultResetVersion}
+          vaultRecord={savingsVault}
+          onVaultRecordChange={setSavingsVault}
+          legacyGoals={legacySavingsGoals}
+          legacyMovements={legacyGoalMovements}
+          onLegacyMigrated={onLegacyGoalsMigrated}
+          selectedMonth={selectedMonth}
+          getAvailableBalancesForDate={getAvailableBalancesForDate}
+          onAddMovement={onAddGoalMovement}
+          onRemoveGoalMovements={onRemoveGoalMovements}
+        />
+      </div>
 
       {chartData.length > 0 && (
         <section
@@ -435,15 +473,19 @@ export default function Dashboard({
               {chartData.map(([category, value]) => {
                 const share =
                   chartTotal > 0 ? (value / chartTotal) * 100 : 0;
+                const color = categoryColors[category];
                 return (
                   <div key={category} className="chart-legend-item">
                     <span
                       className="chart-legend-dot"
-                      style={{
-                        background: categoryColors[category] || "#94a3b8",
-                      }}
+                      style={{ background: color.chart }}
                     />
-                    <span>{category}</span>
+                    <span
+                      className="chart-legend-name"
+                      style={{ color: color.label }}
+                    >
+                      {category}
+                    </span>
                     <span className="chart-legend-share">
                       {share.toFixed(0)}%
                     </span>

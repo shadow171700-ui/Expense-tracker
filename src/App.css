@@ -403,10 +403,10 @@ select:focus-visible {
   width: 42px;
   height: 42px;
   place-items: center;
-  border: 1px solid rgba(124, 92, 220, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 13px;
-  background: rgba(124, 92, 220, 0.1);
-  color: #6848d6;
+  background: #6848d6;
+  color: #fff;
 }
 
 .savings-vault-trigger-icon svg {
@@ -2332,6 +2332,193 @@ body {
   letter-spacing: -0.015em;
 }
 
+.dashboard-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.dashboard-quick-actions .savings-vault-trigger {
+  flex: 0 0 220px;
+  width: 220px;
+  height: 64px;
+  min-height: 64px;
+  margin-top: 0;
+}
+
+.savings-withdrawal {
+  flex: 0 0 220px;
+  width: 220px;
+  height: 64px;
+  margin: 0;
+}
+
+.savings-withdrawal-trigger {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid rgba(104, 72, 214, 0.18);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f3efff 0%, #fbfaff 100%);
+  color: #5136b5;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.savings-withdrawal-trigger:hover {
+  border-color: rgba(104, 72, 214, 0.38);
+  background: #f0ebff;
+  box-shadow: 0 5px 14px rgba(104, 72, 214, 0.1);
+}
+
+.savings-withdrawal-trigger-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(124, 92, 220, 0.14);
+  border-radius: 13px;
+  background: rgba(124, 92, 220, 0.1);
+  color: #6848d6;
+}
+
+.savings-withdrawal-trigger-icon svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.savings-vault-trigger-icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+}
+
+.savings-vault-trigger-copy small {
+  max-width: 105px;
+  line-height: 1.25;
+}
+
+.savings-withdrawal-trigger-arrow {
+  margin-left: auto;
+  color: #8067c8;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.dashboard-quick-actions .savings-withdrawal.is-open {
+  flex: 1 1 100%;
+  width: 100%;
+  height: auto;
+}
+
+.savings-withdrawal-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e6e8f1;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff 0%, #f8f9fd 100%);
+  box-shadow: 0 8px 22px rgba(31, 41, 69, 0.045);
+}
+
+.savings-withdrawal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.savings-withdrawal-heading h2 {
+  margin: 0;
+  color: #202b42;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.savings-withdrawal-heading p {
+  margin: 5px 0 0;
+  color: #697386;
+  font-size: 13px;
+}
+
+.savings-withdrawal-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.savings-withdrawal-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.savings-withdrawal-fields input,
+.savings-withdrawal-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #d9deea;
+  border-radius: 10px;
+  background: #fff;
+  color: #273247;
+  font: inherit;
+  font-size: 14px;
+}
+
+.savings-withdrawal-submit,
+.savings-withdrawal-cancel {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #6848d6;
+  border-radius: 10px;
+  background: #6848d6;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.savings-withdrawal-cancel {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-color: #e0e3eb;
+  background: #fff;
+  color: #475467;
+}
+
+.savings-withdrawal-error {
+  margin: 0;
+  color: #b42332;
+  font-size: 13px;
+}
+
 .dashboard-chart {
   margin-top: 22px;
   padding: 22px;
@@ -2660,6 +2847,55 @@ body {
   color: #fda4af;
 }
 
+:root[data-theme="dark"] .savings-withdrawal-form {
+  border-color: #353c4f;
+  background: linear-gradient(135deg, #252b3c 0%, #202536 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-theme="dark"] .savings-withdrawal-heading h2 {
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-heading p,
+:root[data-theme="dark"] .savings-withdrawal-fields label {
+  color: #aab2c3;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-fields input,
+:root[data-theme="dark"] .savings-withdrawal-fields select,
+:root[data-theme="dark"] .savings-withdrawal-cancel {
+  border-color: #454d62;
+  background: #202536;
+  color: #f1f3f9;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-trigger {
+  border-color: #4a4364;
+  background: linear-gradient(135deg, #302b47 0%, #28283b 100%);
+  color: #d7caff;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-trigger-icon {
+  border-color: rgba(192, 174, 255, 0.2);
+  background: rgba(167, 139, 250, 0.14);
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-trigger:hover {
+  border-color: #7663bd;
+  background: #38314f;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-trigger-icon {
+  background: #6848d6;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .savings-withdrawal-trigger-arrow {
+  color: #c4b5fd;
+}
+
 @media (max-width: 900px) {
   .dashboard-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2689,6 +2925,12 @@ body {
   .dashboard-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .dashboard-quick-actions > .savings-withdrawal,
+  .dashboard-quick-actions > .savings-vault-trigger {
+    flex-basis: 100%;
+    width: 100%;
   }
 
   .dashboard-card {

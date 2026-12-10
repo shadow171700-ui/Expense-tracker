@@ -10,7 +10,11 @@ import {
   createAppBackup,
   parseAppBackup,
 } from "./utils/appBackup";
-import { isGoalTransfer, isNestedExpense } from "./utils/expenseHelpers";
+import {
+  getSavingsBalances,
+  isGoalTransfer,
+  isNestedExpense,
+} from "./utils/expenseHelpers";
 import portfolioAccessCode from "./portfolioAccessCode";
 
 const PORTFOLIO_URL =
@@ -210,6 +214,50 @@ function App() {
         ...newExpense,
         id: crypto.randomUUID(),
         type: newExpense.type || "expense",
+      },
+    ]);
+  }
+
+  function onWithdrawSavings(withdrawal) {
+    const date = String(withdrawal.date || "");
+    const [year, month, day] = date.split("-").map(Number);
+    const parsedDate = new Date(year, month - 1, day);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      parsedDate.getFullYear() !== year ||
+      parsedDate.getMonth() !== month - 1 ||
+      parsedDate.getDate() !== day
+    ) {
+      throw new Error("A valid savings withdrawal date is required.");
+    }
+
+    const amount = Number(withdrawal.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Enter a withdrawal amount greater than zero.");
+    }
+    if (withdrawal.paymentMethod !== "Cash" && withdrawal.paymentMethod !== "Bank") {
+      throw new Error("Choose Cash or Bank for the withdrawal.");
+    }
+
+    const account = withdrawal.paymentMethod === "Bank" ? "bank" : "cash";
+    const available = getSavingsBalances(expense, date)[account];
+    if (amount > available) {
+      throw new Error(
+        `Only ₹${Math.max(0, available).toFixed(2)} is available in ${withdrawal.paymentMethod} savings.`,
+      );
+    }
+
+    setExpense((currentExpenses) => [
+      ...currentExpenses,
+      {
+        id: crypto.randomUUID(),
+        description: "Savings withdrawal",
+        category: "Saving",
+        amount,
+        date,
+        type: "income",
+        paymentMethod: withdrawal.paymentMethod,
+        isSavingWithdrawal: true,
       },
     ]);
   }
@@ -543,6 +591,7 @@ function App() {
           onLegacyGoalsMigrated={onLegacyGoalsMigrated}
           onAddGoalMovement={onAddGoalMovement}
           onRemoveGoalMovements={onRemoveGoalMovements}
+          onWithdrawSavings={onWithdrawSavings}
           vaultResetVersion={vaultResetVersion}
         />
       </div>
