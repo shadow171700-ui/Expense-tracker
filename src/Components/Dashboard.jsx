@@ -12,6 +12,10 @@ function hasAmount(value) {
   return Number.isFinite(value) && value !== 0;
 }
 
+function normalizeCategoryName(value) {
+  return String(value || "").trim() || "Other";
+}
+
 export default function Dashboard({
   expense = [],
   selectedMonth,
@@ -171,7 +175,7 @@ export default function Dashboard({
   }
 
   const allExpenseCategories = [
-    ...new Set(
+    ...new Map(
       expense
         .filter(
           (item) =>
@@ -179,14 +183,17 @@ export default function Dashboard({
             !isGoalTransfer(item) &&
             !isNestedExpense(item),
         )
-        .map((item) => item.category || "Other"),
-    ),
+        .map((item) => {
+          const category = normalizeCategoryName(item.category);
+          return [category.toLowerCase(), category];
+        }),
+    ).values(),
   ].sort((a, b) => a.localeCompare(b));
   const categoryColors = Object.fromEntries(
     allExpenseCategories.map((category, index) => {
       const hue = Math.round((260 + index * 137.508) % 360);
       return [
-        category,
+        category.toLowerCase(),
         {
           chart: `hsl(${hue} 68% 58%)`,
           label: `hsl(${hue} 62% 38%)`,
@@ -198,12 +205,21 @@ export default function Dashboard({
   const categoryTotals = monthlyExpenses.reduce((acc, item) => {
     if (item.type === "income" || isGoalTransfer(item)) return acc;
 
-    const category = item.category || "Other";
-    acc[category] = (acc[category] || 0) + Number(item.amount || 0);
+    const category = normalizeCategoryName(item.category);
+    const categoryKey = category.toLowerCase();
+    const existing = acc.get(categoryKey);
+    if (existing) {
+      existing.value += Number(item.amount || 0);
+    } else {
+      acc.set(categoryKey, { category, value: Number(item.amount || 0) });
+    }
     return acc;
-  }, {});
+  }, new Map());
 
-  const chartData = Object.entries(categoryTotals);
+  const chartData = [...categoryTotals.values()].map(({ category, value }) => [
+    category,
+    value,
+  ]);
   const chartTotal = chartData.reduce((sum, [, value]) => sum + value, 0);
   const chartScale = chartTotal || 1;
 
@@ -215,7 +231,7 @@ export default function Dashboard({
             const start = currentPosition;
             const end = currentPosition + (value / chartScale) * 100;
             currentPosition = end;
-            const color = categoryColors[category].chart;
+            const color = categoryColors[category.toLowerCase()].chart;
             return `${color} ${start}% ${end}%`;
           })
           .join(", ")
@@ -473,7 +489,7 @@ export default function Dashboard({
               {chartData.map(([category, value]) => {
                 const share =
                   chartTotal > 0 ? (value / chartTotal) * 100 : 0;
-                const color = categoryColors[category];
+                const color = categoryColors[category.toLowerCase()];
                 return (
                   <div key={category} className="chart-legend-item">
                     <span
